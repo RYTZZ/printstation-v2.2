@@ -22,12 +22,12 @@
     "productName": "PrintStation",
     "win": {
       "target": "nsis",
-      "icon": "printstation.ico"
+      "icon": "assets/printstation.ico"
     },
     "nsis": {
       "artifactName": "PrintStation-Setup.exe",
-      "installerIcon": "printstation.ico",
-      "uninstallerIcon": "printstation.ico",
+      "installerIcon": "assets/printstation.ico",
+      "uninstallerIcon": "assets/printstation.ico",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,

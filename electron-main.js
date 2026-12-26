@@ -35,7 +35,7 @@ function startBackend() {
 }
 
 function createMainWindow() {
-  const iconPath = path.join(__dirname, 'printstation-compact-dark-2048.png')
+  const iconPath = path.join(__dirname, 'assets', 'printstation-compact-dark-2048.png')
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 840,
@@ -114,7 +114,7 @@ function openDefaultBrowser(force = false) {
 }
 
 function createTray() {
-  const icon = nativeImage.createFromPath(path.join(__dirname, 'printstation-compact-dark-2048.png')).resize({ width: 16, height: 16 })
+  const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'printstation-compact-dark-2048.png')).resize({ width: 16, height: 16 })
   tray = new Tray(icon)
   tray.setToolTip('PrintStation v2.2 — Server Running')
   tray.setContextMenu(Menu.buildFromTemplate([
