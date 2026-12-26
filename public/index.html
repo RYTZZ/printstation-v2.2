@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PrintStation</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="customer-ui">
+<main>
+  <header class="cust-hero">
+    <div class="cust-hero-badge" style="padding:0;overflow:hidden;">
+      <img src="logo.png" alt="PrintStation" width="48" height="48" style="display:block;border-radius:14px;">
+    </div>
+    <div class="cust-hero-sub" id="shop">PRINTSTATION — SELF-SERVICE PRINTING</div>
+    <h1>Scan. Upload. Print.</h1>
+    <p>Your documents, ready to print. No app installation required.</p>
+    <div class="cust-actions">
+      <button id="actUpload" type="button">Upload Files</button>
+      <button id="actScan" type="button">Scan Document</button>
+      <button id="actTransfer" type="button">Transfer Files</button>
+      <button id="helpBtn" type="button">How it works</button>
+    </div>
+  </header>
+
+  <ol class="stepper" id="stepper" aria-label="Progress">
+    <li data-s="1" class="active">1 · Upload</li><li data-s="2">2 · Configure</li><li data-s="3">3 · Track</li><li data-s="4">4 · Done</li>
+  </ol>
+
+  <section id="lock" hidden>
+    <label>Shop password
+      <input id="pin" type="password" placeholder="Enter shop password to print">
+    </label>
+  </section>
+
+  <section id="uploadSection">
+    <div class="section-header">
+      <h2>1. Choose a File</h2>
+    </div>
+
+    <div class="dropzone" id="dropzone">
+      <input type="file" id="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" aria-label="Upload a PDF, Word file or photo">
+      <span class="dropzone-title">Tap to choose a file or drag &amp; drop here</span>
+      <span class="dropzone-hint">Supports PDF, DOC, DOCX, JPG, PNG (max 25 MB)</span>
+    </div>
+
+    <div class="grid-2">
+      <label>Scan with camera
+        <input type="file" id="camera" accept="image/*" capture="environment">
+      </label>
+      <label>Paper size
+        <select id="paper"></select>
+      </label>
+    </div>
+
+    <div id="custom" class="grid-2" hidden>
+      <label>Width (mm)<input id="w" type="number" value="100"></label>
+      <label>Height (mm)<input id="h" type="number" value="150"></label>
+    </div>
+
+    <div id="fileInfoCard" class="file-info-card" hidden>
+      <div class="file-info-top">
+        <div class="file-info-name" id="fileNameDisplay"></div>
+        <span id="fileStatusBadge" class="status-pill status-pending">Uploading…</span>
+      </div>
+      <div class="file-meta-grid">
+        <span>Type: <strong id="fileTypeDisplay">—</strong></span>
+        <span>Size: <strong id="fileSizeDisplay">—</strong></span>
+        <span>Pages / Dimensions: <strong id="filePagesDisplay">—</strong></span>
+      </div>
+      <div class="seg" style="margin:0;">
+        <button id="replaceFileBtn" type="button" class="btn-secondary btn-sm">Replace File</button>
+        <button id="removeFileBtn" type="button" class="btn-danger btn-sm">Remove File</button>
+      </div>
+      <iframe id="pdfPreview" class="pdf-preview-frame" title="Document preview" hidden></iframe>
+    </div>
+
+    <div id="editor" hidden>
+      <div class="file-meta-grid" id="photoLiveInfo" style="margin-top:8px;">
+        <span>Photo: <strong id="photoDimsMm">—</strong></span>
+        <span>Paper: <strong id="paperDimsMm">—</strong></span>
+        <span>Scale: <strong id="photoScalePct">100%</strong></span>
+        <span>Angle: <strong id="photoAngleDeg">0°</strong></span>
+      </div>
+      <canvas id="canvas"></canvas>
+      <div class="seg" style="margin-bottom:10px;">
+        <button id="rotLeftBtn" type="button" class="btn-secondary btn-sm">↺ -90°</button>
+        <button id="rotRightBtn" type="button" class="btn-secondary btn-sm">↻ +90°</button>
+        <button id="rotResetBtn" type="button" class="btn-secondary btn-sm">0°</button>
+        <button id="centerPhotoBtn" type="button" class="btn-secondary btn-sm">Center</button>
+        <button id="fitPhotoBtn" type="button" class="btn-secondary btn-sm">Fit</button>
+      </div>
+      <div class="grid-2">
+        <label>Size (<span id="zoomVal">100%</span>)<input id="zoom" type="range" min="0.2" max="3" step="0.01" value="1"></label>
+        <label>Rotate (<span id="angleVal">0°</span>)<input id="angle" type="range" min="-180" max="180" value="0"></label>
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <label class="checkbox-label"><input id="scan" type="checkbox"> Scan filter (B&amp;W)</label>
+        <label class="checkbox-label"><input id="showGuides" type="checkbox" checked> Grid &amp; center guides</label>
+      </div>
+      <button id="use" type="button">Use this layout</button>
+    </div>
+  </section>
+
+  <section id="options" hidden>
+    <div class="section-header">
+      <h2>2. Print Settings</h2>
+    </div>
+    <p id="count" class="pill"></p>
+    <div class="grid-2">
+      <label>Pages (blank for all)
+        <input id="range" placeholder="e.g. 1-3, 5">
+      </label>
+      <label>Copies
+        <input id="copies" type="number" min="1" max="50" value="1">
+      </label>
+    </div>
+    <div class="grid-2">
+      <label>Color
+        <select id="color">
+          <option value="">Black and white</option>
+          <option value="1">Colored</option>
+        </select>
+      </label>
+      <label>Paper type and quality
+        <select id="profile"></select>
+      </label>
+    </div>
+    <div id="extras"></div>
+    <label>Pages per sheet (N-Up)
+      <select id="nup">
+        <option value="1">1 page per sheet (Normal)</option>
+        <option value="2">2 pages per sheet</option>
+        <option value="4">4 pages per sheet</option>
+        <option value="6">6 pages per sheet</option>
+        <option value="9">9 pages per sheet</option>
+      </select>
+    </label>
+    <div id="orderSummary" class="order-summary" aria-live="polite"></div>
+    <p id="total"></p>
+    <button id="send" type="button">Confirm &amp; send to print</button>
+  </section>
+
+  <p id="msg" role="status"></p>
+
+  <section id="receiptCard" hidden>
+    <div class="section-header">
+      <h2>Print Receipt &amp; Queue Status</h2>
+      <span id="receiptStatus" class="status-pill status-pending">Pending</span>
+    </div>
+    <div class="file-meta-grid">
+      <span>Receipt: <strong id="receiptNo">—</strong></span>
+      <span>Queue Position: <strong id="receiptPos">—</strong></span>
+      <span>Total: <strong id="receiptTotal">₱0</strong></span>
+    </div>
+    <button type="button" class="btn-secondary btn-sm viewReceipt">View Receipt</button>
+    <div id="payCard" class="order-summary" hidden style="margin-top:14px;">
+      <strong style="display:block;margin-bottom:6px;">Pay for your order</strong>
+      <p id="payNoteText" style="font-size:0.85rem;margin-bottom:8px;"></p>
+      <img id="payQrImg" alt="Payment QR" hidden style="max-width:180px;margin:8px auto;">
+      <label>Payment Reference Number
+        <input id="payRefInput" placeholder="Enter GCash / Maya reference">
+      </label>
+      <button id="payRefBtn" type="button" class="btn-sm">Submit Reference</button>
+    </div>
+  </section>
+
+  <section id="receiptDetail" hidden>
+    <div class="receipt-header">
+      <img id="receiptShopLogo" alt="Shop Logo" hidden style="max-height:40px;margin:0 auto 6px;display:block;">
+      <h2 id="receiptShopName" style="margin:0;font-size:1.25rem;">PrintStation</h2>
+      <div style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:2px;">Official Print Receipt</div>
+    </div>
+    <div id="receiptLines" class="order-summary"></div>
+    <p style="text-align:center;font-size:0.8125rem;color:var(--muted);margin:12px 0 10px;">Thank you for printing with us!</p>
+    <button id="printReceiptBtn" type="button" class="btn-secondary btn-sm">Print / Save as PDF</button>
+  </section>
+
+  <section id="errorScreen" class="success-card" hidden>
+    <div class="success-icon" style="background:var(--danger-soft);color:var(--danger);">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </div>
+    <h2 id="errorTitle">Something went wrong</h2>
+    <p id="errorText"></p>
+    <div class="success-ref" id="errorRef">Ref: —</div>
+    <p>Please contact the shop staff with this reference.</p>
+    <button id="errorHomeBtn" type="button">Return to Start</button>
+  </section>
+
+  <section id="successScreen" class="success-card" hidden>
+    <div class="success-icon">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    </div>
+    <h2>Sent to Printer</h2>
+    <p>Please collect your printout. The printer may still be processing the job.</p>
+    <div class="seg" style="margin-top:18px;">
+      <button type="button" class="btn-secondary viewReceipt">View Receipt</button>
+      <button id="printAnotherBtn" type="button">Print Another File</button>
+    </div>
+  </section>
+
+  <section id="orderHistorySection" hidden>
+    <div class="section-header">
+      <h2>Your Recent Orders</h2>
+    </div>
+    <div id="orderHistoryList"></div>
+  </section>
+
+  <section id="transferSection">
+    <div class="section-header">
+      <h2>Quick File Transfer</h2>
+    </div>
+    <div class="grid-2">
+      <label>Send a file to the shop
+        <input type="file" id="give">
+      </label>
+      <label>Get a file from the shop
+        <input id="code" inputmode="numeric" placeholder="6-digit code">
+      </label>
+    </div>
+    <button id="get" type="button" class="btn-secondary">Download</button>
+  </section>
+</main>
+<div id="onboard" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="onboardTitle" hidden>
+  <div class="modal-card">
+    <h2 id="onboardTitle">How PrintStation works</h2>
+    <ol>
+      <li><strong>Upload</strong> a PDF, Word file or photo — or scan a page with your camera.</li>
+      <li><strong>Choose</strong> pages, copies, color and paper. The price updates as you go.</li>
+      <li><strong>Confirm</strong> your order and send it to the shop's printer.</li>
+      <li><strong>Track</strong> your job and collect your printout. Ask the shop staff if you need help.</li>
+    </ol>
+    <button id="onboardOk" type="button">Got it</button>
+  </div>
+</div>
+<script src="common.js"></script>
+<script>
+const SIZES = { A4: [210, 297], A5: [148, 210], A6: [105, 148], Letter: [216, 279], Legal: [216, 356], '4R': [102, 152], '5R': [127, 178], Custom: null }
+let info, job, photo, x = 0, y = 0, last, pollTimer
+$('paper').append(...Object.keys(SIZES).map(k => new Option(k)))
+const size = () => SIZES[$('paper').value] || [+$('w').value || 100, +$('h').value || 150]
+let sessionId = store('ps_session')
+if (!sessionId || !/^[a-f0-9]{32}$/.test(sessionId)) { sessionId = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); store('ps_session', sessionId) }
+
+const api = async (url, options = {}) => {
+  options.headers = { ...options.headers, 'x-pin': $('pin').value, 'x-session': sessionId }
+  const r = await request(url, options)
+  const d = await r.json().catch(() => ({ error: 'Failed. Files must be under 25 MB.' }))
+  if (!r.ok) throw new Error(d.error)
+  return d
+}
+
+const loadOrders = async () => {
+  try {
+    const orders = await api('/api/orders')
+    if (!orders.length) { $('orderHistorySection').hidden = true; return }
+    $('orderHistorySection').hidden = false
+    $('orderHistoryList').replaceChildren(...orders.slice(0, 5).map(o => {
+      const d = el('div', { className: 'job' })
+      d.append(el('strong', { textContent: `${o.receipt || 'Order'} · ${o.name}` }), el('div', { textContent: `${new Date(o.date).toLocaleString()} · ${o.copies}x · ₱${o.price} · ${o.status}` }))
+      if (o.hasFile) {
+        const btn = el('button', { className: 'btn-secondary btn-sm', type: 'button', textContent: 'Re-Print' })
+        btn.onclick = () => busy(btn, async () => {
+          if (!confirm(`Re-print "${o.name}" for ₱${o.price}?`)) return
+          const res = await api('/api/reprint/' + o.id, { method: 'POST' })
+          say(`Re-print submitted (${res.receipt})`)
+          loadOrders()
+        })
+        d.append(btn)
+      }
+      return d
+    }))
+  } catch {}
+}
+loadOrders()
+const say = e => $('msg').textContent = e.message || e
+const send = async (url, file, name) => {
+  const body = new FormData()
+  body.append('w', size()[0])
+  body.append('h', size()[1])
+  body.append('file', file, name)
+  say('Uploading…')
+  return api(url, { method: 'POST', body })
+}
+const setStep = n => document.querySelectorAll('#stepper li').forEach(li => { const s = +li.dataset.s; li.className = (s < n || n === 4) ? 'done' : s === n ? 'active' : '' })
+const showOnly = id => { for (const s of ['successScreen', 'errorScreen']) $(s).hidden = s !== id }
+const fillReceipt = j => {
+  $('receiptShopName').textContent = (info && info.shop) ? info.shop : 'PrintStation'
+  if (info && info.brand && info.brand.logo) { $('receiptShopLogo').src = info.brand.logo; $('receiptShopLogo').hidden = false }
+  else { $('receiptShopLogo').hidden = true }
+  const rows = [
+    ['Receipt No.', j.receipt || '—'],
+    ['Date & Time', new Date(j.date).toLocaleString()],
+    ['Session Ref', sessionId.slice(0, 8).toUpperCase()],
+    ['File', j.name],
+    ['Specifications', `${j.color ? 'Color' : 'Black & White'} · ${j.paper} · ${j.type}${j.nup > 1 ? ' · ' + j.nup + '-Up' : ''}`],
+    ['Pages & Copies', `${j.range || 'All'} of ${j.pages} (${j.copies}x)`],
+    ['Add-ons', (j.extras && j.extras.length) ? j.extras.join(', ') : 'None'],
+    ['Status', j.status],
+    ['Grand Total', '₱' + j.price]
+  ]
+  $('receiptLines').replaceChildren(...rows.map(([k, v]) => { const d = el('div', { className: 'line' }); d.append(el('span', { textContent: k }), el('strong', { textContent: String(v) })); return d }))
+}
+document.querySelectorAll('.viewReceipt').forEach(b => b.onclick = () => { $('receiptDetail').hidden = false; $('receiptDetail').scrollIntoView({ behavior: 'smooth' }) })
+$('printReceiptBtn').onclick = () => {
+  document.body.classList.add('printing-receipt')
+  addEventListener('afterprint', () => document.body.classList.remove('printing-receipt'), { once: true })
+  print()
+}
+$('actUpload').onclick = () => $('file').click()
+$('actScan').onclick = () => $('camera').click()
+$('actTransfer').onclick = () => { $('transferSection').scrollIntoView({ behavior: 'smooth' }); $('give').focus({ preventScroll: true }) }
+const showHelp = () => { $('onboard').hidden = false; $('onboardOk').focus() }
+$('helpBtn').onclick = showHelp
+$('onboardOk').onclick = () => { $('onboard').hidden = true; store('ps_onboarded', '1') }
+if (!store('ps_onboarded')) showHelp()
+
+const kioskReset = () => {
+  clearInterval(pollTimer)
+  sessionId = 'S-' + Math.random().toString(36).slice(2, 10).toUpperCase()
+  store('ps_session', sessionId)
+  resetFile()
+  for (const s of ['successScreen', 'errorScreen', 'receiptCard', 'receiptDetail', 'orderHistorySection']) $(s).hidden = true
+  setStep(1)
+  scrollTo({ top: 0 })
+}
+if (new URLSearchParams(location.search).get('kiosk') === '1') {
+  document.body.classList.add('kiosk')
+  let idle
+  const arm = () => { clearTimeout(idle); idle = setTimeout(kioskReset, 120000) }
+  for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, arm, { passive: true })
+  arm()
+  const exit = el('button', { type: 'button', className: 'btn-secondary kiosk-exit', textContent: 'Staff exit' })
+  exit.onclick = async () => {
+    const pw = prompt('Admin password to exit customer mode')
+    if (!pw) return
+    const r = await fetch('/api/admin/state', { headers: { 'x-password': pw } }).catch(() => null)
+    if (r && r.ok) { window.close(); setTimeout(() => { location.href = '/admin.html' }, 300) } else toast('Incorrect password')
+  }
+  document.body.append(exit)
+}
+
+const fmtSize = b => b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB'
+const fmtType = name => {
+  const ext = (name.split('.').pop() || '').toUpperCase()
+  return { PDF: 'PDF Document', DOC: 'Word Document (DOC)', DOCX: 'Word Document (DOCX)', JPG: 'JPG Image', JPEG: 'JPEG Image', PNG: 'PNG Image' }[ext] || (ext + ' File')
+}
+const setFileStatus = (text, cls) => {
+  $('fileStatusBadge').textContent = text
+  $('fileStatusBadge').className = 'status-pill ' + cls
+}
+const resetFile = () => {
+  $('file').value = ''
+  $('camera').value = ''
+  $('fileInfoCard').hidden = true
+  $('pdfPreview').hidden = true
+  $('pdfPreview').src = ''
+  $('editor').hidden = true
+  $('options').hidden = true
+  photo = null
+  job = null
+  setStep(1)
+  say('')
+}
+$('replaceFileBtn').onclick = () => $('file').click()
+$('removeFileBtn').onclick = resetFile
+
+const ready = d => {
+  job = d
+  $('count').textContent = `${d.pages} page(s) ready`
+  $('filePagesDisplay').textContent = `${d.pages} page(s)`
+  setFileStatus('Ready for Printing', 'status-done')
+  setStep(2)
+  $('options').hidden = false
+  say('')
+  price()
+}
+const draw = (exporting = false) => {
+  const c = $('canvas'), [w, h] = size(), k = Math.min(200 / 25.4, 3000 / Math.max(w, h))
+  c.width = w * k
+  c.height = h * k
+  const g = c.getContext('2d')
+  g.fillStyle = '#fff'
+  g.fillRect(0, 0, c.width, c.height)
+  const s = Math.min(c.width / photo.width, c.height / photo.height) * $('zoom').value
+  g.save()
+  g.filter = $('scan').checked ? 'grayscale(1) contrast(1.6) brightness(1.15)' : 'none'
+  g.translate(c.width / 2 + x, c.height / 2 + y)
+  g.rotate($('angle').value * Math.PI / 180)
+  g.drawImage(photo, -photo.width * s / 2, -photo.height * s / 2, photo.width * s, photo.height * s)
+  g.restore()
+
+  const pw = Math.round((photo.width * s) / k), ph = Math.round((photo.height * s) / k)
+  const pct = Math.round($('zoom').value * 100), deg = $('angle').value
+  $('photoDimsMm').textContent = `${pw} × ${ph} mm`
+  $('paperDimsMm').textContent = `${w} × ${h} mm`
+  $('photoScalePct').textContent = `${pct}%`
+  $('photoAngleDeg').textContent = `${deg}°`
+  $('zoomVal').textContent = `${pct}%`
+  $('angleVal').textContent = `${deg}°`
+
+  if (!exporting && $('showGuides').checked) {
+    g.save()
+    g.strokeStyle = 'rgba(21, 60, 203, 0.25)'
+    g.lineWidth = Math.max(1, c.width / 400)
+    for (let i = 1; i <= 2; i++) {
+      g.beginPath(); g.moveTo((c.width * i) / 3, 0); g.lineTo((c.width * i) / 3, c.height); g.stroke()
+      g.beginPath(); g.moveTo(0, (c.height * i) / 3); g.lineTo(c.width, (c.height * i) / 3); g.stroke()
+    }
+    const centered = Math.abs(x) < 6 && Math.abs(y) < 6
+    g.strokeStyle = centered ? 'rgba(22, 163, 74, 0.7)' : 'rgba(21, 60, 203, 0.45)'
+    g.setLineDash([6, 6])
+    g.beginPath(); g.moveTo(c.width / 2, 0); g.lineTo(c.width / 2, c.height); g.stroke()
+    g.beginPath(); g.moveTo(0, c.height / 2); g.lineTo(c.width, c.height / 2); g.stroke()
+    g.restore()
+  }
+}
+const pick = async (input, scan) => {
+  const file = input.files[0]
+  if (!file) return
+  if (!/\.(pdf|docx?|jpe?g|png)$/i.test(file.name)) {
+    say('Unsupported file format. Please choose PDF, DOC, DOCX, JPG, or PNG.')
+    return
+  }
+  $('options').hidden = true
+  $('editor').hidden = true
+  $('pdfPreview').hidden = true
+  $('pdfPreview').src = ''
+  photo = null
+  $('fileNameDisplay').textContent = file.name
+  $('fileTypeDisplay').textContent = fmtType(file.name)
+  $('fileSizeDisplay').textContent = fmtSize(file.size)
+  $('filePagesDisplay').textContent = 'Processing…'
+  setFileStatus('Uploading…', 'status-pending')
+  $('fileInfoCard').hidden = false
+  try {
+    if (!/\.(jpe?g|png)$/i.test(file.name)) {
+      if (/\.pdf$/i.test(file.name)) {
+        $('pdfPreview').src = URL.createObjectURL(file)
+        $('pdfPreview').hidden = false
+      }
+      return ready(await send('/api/upload', file, file.name))
+    }
+    photo = new Image()
+    photo.src = URL.createObjectURL(file)
+    await photo.decode()
+    $('filePagesDisplay').textContent = `${photo.naturalWidth} × ${photo.naturalHeight} px`
+    setFileStatus('Adjust Layout & Confirm', 'status-pending')
+    x = y = 0
+    $('zoom').value = 1
+    $('angle').value = 0
+    $('scan').checked = scan
+    $('editor').hidden = false
+    draw()
+  } catch (e) {
+    setFileStatus('Error', 'status-failed')
+    say(e)
+  }
+}
+$('file').onchange = () => pick($('file'), false)
+$('camera').onchange = () => pick($('camera'), true)
+const dz = $('dropzone')
+dz.ondragover = e => { e.preventDefault(); dz.classList.add('dragover') }
+dz.ondragleave = () => dz.classList.remove('dragover')
+dz.ondrop = e => {
+  e.preventDefault()
+  dz.classList.remove('dragover')
+  if (e.dataTransfer.files.length) {
+    $('file').files = e.dataTransfer.files
+    pick($('file'), false)
+  }
+}
+for (const id of ['zoom', 'angle', 'scan', 'showGuides', 'paper', 'w', 'h']) $(id).oninput = () => {
+  $('custom').hidden = $('paper').value !== 'Custom'
+  if (photo) { $('options').hidden = true; $('editor').hidden = false; draw() }
+}
+$('rotLeftBtn').onclick = () => { if (!photo) return; let a = (+$('angle').value - 90); if (a < -180) a += 360; $('angle').value = a; draw() }
+$('rotRightBtn').onclick = () => { if (!photo) return; let a = (+$('angle').value + 90); if (a > 180) a -= 360; $('angle').value = a; draw() }
+$('rotResetBtn').onclick = () => { if (!photo) return; $('angle').value = 0; draw() }
+$('centerPhotoBtn').onclick = () => { if (!photo) return; x = y = 0; draw() }
+$('fitPhotoBtn').onclick = () => { if (!photo) return; x = y = 0; $('zoom').value = 1; draw() }
+$('canvas').onpointerdown = e => { last = e; $('canvas').setPointerCapture(e.pointerId) }
+$('canvas').onpointerup = $('canvas').onpointercancel = () => last = null
+$('canvas').onpointermove = e => {
+  if (!last) return
+  const k = $('canvas').width / $('canvas').clientWidth
+  x += (e.clientX - last.clientX) * k
+  y += (e.clientY - last.clientY) * k
+  last = e
+  $('options').hidden = true
+  draw()
+}
+$('use').onclick = () => busy($('use'), () => new Promise(done => {
+  draw(true)
+  $('canvas').toBlob(async b => { draw(false); try { ready(await send('/api/upload', b, 'photo.jpg')) } catch (e) { say(e) } done() }, 'image/jpeg', 0.92)
+}))
+const extras = () => [...$('extras').querySelectorAll('input:checked')].map(i => i.value)
+const price = () => {
+  if (!job) return
+  const set = new Set()
+  for (const part of $('range').value.split(',').filter(Boolean)) {
+    const [a, b = a] = part.split('-').map(Number)
+    for (let i = a; i <= Math.min(b, job.pages); i++) set.add(i)
+  }
+  const p = info.profiles[$('profile').value], pages = set.size || job.pages, copies = +$('copies').value || 1, nup = +$('nup').value || 1
+  const sp = p.sizePrices?.[$('paper').value]
+  const sheets = Math.ceil(pages / nup), unit = sp ? ($('color').value ? Number(sp.color) : Number(sp.bw)) : ($('color').value ? p.color : p.bw), chosen = info.services.filter(s => extras().includes(s.name))
+  const subtotal = sheets * copies * unit, total = subtotal + chosen.reduce((t, s) => t + s.price, 0)
+  const line = (k, v) => { const d = el('div', { className: 'line' }); d.append(el('span', { textContent: k }), el('strong', { textContent: v })); return d }
+  $('orderSummary').replaceChildren(line('File', job.name || ($('fileNameDisplay').textContent)), line('Profile', `${p.name} · ${$('color').value ? 'Color' : 'B&W'} · ${$('paper').value}`), line('Print charge', `${sheets} sheet(s) × ${copies} × ₱${unit} = ₱${subtotal}`), ...chosen.map(s => line(s.name, '₱' + s.price)))
+  $('total').textContent = `Total: ₱${total}`
+}
+$('options').oninput = price
+$('send').onclick = () => busy($('send'), async () => {
+  try {
+    const d = await api('/api/jobs/' + job.id, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ range: $('range').value, copies: +$('copies').value, color: !!$('color').value, paper: $('paper').value, profile: +$('profile').value, extras: extras(), nup: +$('nup').value || 1 }) })
+    $('options').hidden = true
+    $('receiptCard').hidden = false
+    if (info.pay) {
+      $('payCard').hidden = false
+      $('payNoteText').textContent = info.pay.note || ''
+      $('payQrImg').hidden = !info.pay.qr
+      if (info.pay.qr) $('payQrImg').src = info.pay.qr
+      $('payRefBtn').onclick = () => busy($('payRefBtn'), async () => {
+        await api('/api/jobs/' + d.id + '/payment', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ref: $('payRefInput').value }) })
+        say('Payment reference submitted')
+      })
+    }
+    $('receiptNo').textContent = d.receipt || job.id.slice(-6)
+    $('receiptTotal').textContent = '₱' + d.price
+    $('receiptPos').textContent = 'Queued'
+    setStep(3)
+    loadOrders()
+    const id = job.id
+    clearInterval(pollTimer)
+    const timer = pollTimer = setInterval(async () => {
+      let infoJob
+      try { infoJob = await api('/api/jobs/' + id) } catch { return say('Reconnecting…') }
+      const status = infoJob.status
+      fillReceipt(infoJob)
+      $('receiptStatus').textContent = status
+      $('receiptStatus').className = 'status-pill status-' + status
+      $('receiptPos').textContent = infoJob.position > 0 ? '#' + infoJob.position : '—'
+      say(`${{ pending: 'Waiting for approval', printing: 'Printing', done: 'Sent to printer', failed: 'Printing failed. Tell the staff', rejected: 'Declined. Ask the staff' }[status]}. Total: ₱${d.price}`)
+      if (status === 'done') {
+        $('receiptCard').hidden = true
+        $('stepper').hidden = true
+        $('uploadSection').hidden = true
+        $('successScreen').hidden = false
+      }
+      if (status === 'done') setStep(4)
+      if (['failed', 'rejected'].includes(status)) {
+        $('receiptCard').hidden = true
+        $('errorTitle').textContent = status === 'rejected' ? 'Print request declined' : 'Printing failed'
+        $('errorText').textContent = status === 'rejected' ? 'The shop staff declined this request.' : 'The job could not be sent to the printer. Staff can retry it from the admin screen.'
+        $('errorRef').textContent = 'Ref: ' + (d.receipt || id.slice(-6))
+        showOnly('errorScreen')
+      }
+      if (['done', 'rejected', 'failed'].includes(status)) { clearInterval(timer); loadOrders() }
+    }, 2000)
+  } catch (e) { say(e) }
+})
+$('printAnotherBtn').onclick = $('errorHomeBtn').onclick = () => {
+  clearInterval(pollTimer)
+  sessionId = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
+  store('ps_session', sessionId)
+  for (const s of ['successScreen', 'errorScreen', 'receiptCard', 'receiptDetail']) $(s).hidden = true
+  $('stepper').hidden = false
+  $('uploadSection').hidden = false
+  resetFile()
+  if (document.body.classList.contains('kiosk')) kioskReset()
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+$('give').onchange = async () => { if ($('give').files[0]) try { await send('/api/send', $('give').files[0], $('give').files[0].name); say('File sent to the shop') } catch (e) { say(e) } }
+$('get').onclick = () => location.href = '/api/receive/' + encodeURIComponent($('code').value)
+api('/api/info').catch(e => { say(e); throw e }).then(i => {
+  info = i
+  $('shop').textContent = i.shop
+  if (i.brand?.accent) document.documentElement.style.setProperty('--accent', i.brand.accent)
+  if (i.brand?.logo) {
+    const img = el('img', { src: i.brand.logo, alt: i.shop, style: 'max-height:42px;margin:0 auto 8px;display:block;' })
+    $('shop').parentElement.prepend(img)
+  }
+  $('lock').hidden = !i.locked
+  $('profile').append(...i.profiles.map((p, n) => new Option(`${p.name} (₱${p.bw} B&W, ₱${p.color} color)`, n)))
+  $('extras').append(...i.services.map(s => { const l = el('label', { className: 'checkbox-label' }); l.append(el('input', { type: 'checkbox', value: s.name }), ` ${s.name} +₱${s.price}`); return l }))
+})
+</script>
+</body>
+</html>

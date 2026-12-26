@@ -1,0 +1,1338 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PrintStation Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="logged-out admin-ui">
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<aside class="sidebar" id="sidebar" aria-label="Admin navigation">
+  <div class="sidebar-header">
+    <div class="sidebar-brand">
+      <img src="logo.png" alt="PrintStation" width="26" height="26" style="border-radius:6px;">
+      <span>PrintStation</span>
+    </div>
+    <button id="collapseBtn" class="collapse-btn" type="button" title="Toggle sidebar" aria-label="Collapse sidebar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M9 3v18"></path><path d="m16 15-3-3 3-3"></path></svg>
+    </button>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="sidebar-group">
+      <div class="sidebar-label">Overview</div>
+      <a href="#dashboard" title="Dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>
+        <span>Dashboard</span>
+      </a>
+    </div>
+    <div class="sidebar-group" style="margin-top: 14px;">
+      <div class="sidebar-label">Print Management</div>
+      <a href="#qr" title="QR Code & Access">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+        <span>QR Code &amp; Access</span>
+      </a>
+      <a href="#files" title="Files Received">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+        <span>Files Received</span>
+      </a>
+      <a href="#queue" title="Print Queue & Jobs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+        <span>Print Queue &amp; Jobs</span>
+      </a>
+      <a href="#printers" title="Printer Management">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+        <span>Printer Management</span>
+      </a>
+    </div>
+    <div class="sidebar-group" style="margin-top: 14px;">
+      <div class="sidebar-label">Transactions</div>
+      <a href="#sales" title="Sales & History">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+        <span>Sales &amp; History</span>
+      </a>
+    </div>
+    <div class="sidebar-group" style="margin-top: 14px;">
+      <div class="sidebar-label">System</div>
+      <a href="#settings" title="Application Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span>Application Settings</span>
+      </a>
+      <a href="#backup" title="Backup & Restore">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+        <span>Backup &amp; Restore</span>
+      </a>
+    </div>
+  </nav>
+</aside>
+
+<div class="mobile-topbar">
+  <button id="menuBtn" class="menu-btn" type="button" aria-label="Open navigation menu" aria-expanded="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+  </button>
+  <span class="mobile-topbar-title">PrintStation Admin</span>
+</div>
+
+<main class="admin-main" id="adminMain">
+  <section id="setup" hidden>
+    <div class="login-brand">
+      <h1>Welcome to PrintStation</h1>
+      <p class="page-subtitle" style="margin-top:4px;">Let's finish setting up this shop. This only takes a minute.</p>
+    </div>
+    <label>Shop name<input id="setupShop" placeholder="My Print Shop" autocomplete="organization"></label>
+    <label>Admin password (6+ characters, no spaces)<input id="setupPass" type="password" autocomplete="new-password"></label>
+    <label>Confirm admin password<input id="setupPass2" type="password" autocomplete="new-password"></label>
+    <label>Customer print password (optional)<input id="setupPin" placeholder="Leave blank for none"></label>
+    <button id="setupGo" type="button">Finish setup</button>
+  </section>
+
+  <section id="login" class="login-split">
+    <div class="login-brand-panel">
+      <div>
+        <div class="sidebar-brand" style="padding:0;">
+          <img src="logo.png" alt="PrintStation" width="28" height="28" style="border-radius:6px;">
+          <span>PrintStation</span>
+        </div>
+        <h2>Your Printing Business. Under Control.</h2>
+        <p>Manage print jobs, monitor operations, and keep your printing business running smoothly.</p>
+      </div>
+      <svg width="100%" height="96" viewBox="0 0 280 96" fill="none" aria-hidden="true" style="opacity:0.22;">
+        <rect x="12" y="18" width="90" height="64" rx="8" stroke="#60A5FA" stroke-width="2"/>
+        <line x1="26" y1="36" x2="88" y2="36" stroke="#94A3B8" stroke-width="2"/>
+        <line x1="26" y1="48" x2="72" y2="48" stroke="#94A3B8" stroke-width="2"/>
+        <rect x="118" y="8" width="110" height="78" rx="10" stroke="#3B82F6" stroke-width="2"/>
+        <line x1="134" y1="28" x2="210" y2="28" stroke="#CBD5E1" stroke-width="2"/>
+        <line x1="134" y1="42" x2="196" y2="42" stroke="#94A3B8" stroke-width="2"/>
+        <line x1="134" y1="56" x2="180" y2="56" stroke="#94A3B8" stroke-width="2"/>
+      </svg>
+      <div class="login-tagline">Smarter Printing. Simpler Operations.</div>
+    </div>
+    <div class="login-form-panel">
+      <div class="page-header" style="margin-bottom:18px;">
+        <h1 style="font-size:1.5rem;">PrintStation Admin</h1>
+        <p class="page-subtitle">Sign in to manage your printing station, files, and sales.</p>
+      </div>
+      <label>Admin Password
+        <div class="password-wrap">
+          <input id="password0" type="password" autocomplete="current-password" placeholder="Enter your admin password">
+          <button id="togglePassBtn" class="password-toggle" type="button" aria-label="Show password">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          </button>
+        </div>
+      </label>
+      <p id="capsWarn" class="caps-warn" hidden>Caps Lock is on</p>
+      <p id="loginErr" class="login-err" hidden></p>
+      <button id="enter" type="button">Sign in</button>
+    </div>
+  </section>
+
+  <div id="panel" hidden>
+    
+    <div id="view-dashboard" class="admin-view">
+      <header class="page-header dash-head">
+        <div>
+          <div class="breadcrumb" id="dashDate"></div>
+          <h1 id="dashGreeting">Dashboard</h1>
+          <p class="page-subtitle" id="dashShopLine"></p>
+        </div>
+        <div class="dash-tools">
+          <select id="dashPeriod" aria-label="Revenue period">
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="month">This month</option>
+            <option value="year">This year</option>
+          </select>
+          <button id="dashRefresh" type="button" class="btn-secondary btn-sm">Refresh</button>
+          <button id="dashCustomize" type="button" class="btn-secondary btn-sm" aria-expanded="false">Customize</button>
+        </div>
+      </header>
+      <section id="dashCustomizePanel" hidden>
+        <div class="section-header"><h2>Customize dashboard</h2><button id="dashReset" type="button" class="btn-secondary btn-sm">Restore default</button></div>
+        <div id="dashCustomizeList"></div>
+      </section>
+
+      <div id="dashWidgets">
+        <div class="dash-widget" data-w="alerts">
+          <section>
+            <div class="section-header"><h2>Needs attention <span id="alertCount" class="status-pill status-pending" hidden></span></h2></div>
+            <div id="dashAlerts"></div>
+          </section>
+        </div>
+
+        <div class="dash-widget" data-w="kpis">
+          <div class="kpi-grid">
+            <a class="kpi-card kpi-link" href="#sales"><div class="kpi-label">Today's Sales</div><div class="kpi-value" id="kpiSalesToday">₱0</div><div class="kpi-sub" id="kpiSalesTodayCmp"></div></a>
+            <a class="kpi-card kpi-link" href="#sales"><div class="kpi-label">Monthly Sales</div><div class="kpi-value" id="kpiSalesMonth">₱0</div><div class="kpi-sub" id="kpiSalesMonthCmp"></div></a>
+            <a class="kpi-card kpi-link" href="#sales"><div class="kpi-label">Transactions Today</div><div class="kpi-value" id="kpiTxToday">0</div><div class="kpi-sub" id="kpiTxTodayCmp"></div></a>
+            <a class="kpi-card kpi-link" href="#files"><div class="kpi-label">Pending Jobs</div><div class="kpi-value" id="kpiPending">0</div><div class="kpi-sub">Awaiting approval or retry</div></a>
+            <a class="kpi-card kpi-link" href="#files"><div class="kpi-label">Completed Today</div><div class="kpi-value" id="kpiDone">0</div><div class="kpi-sub">Printed today</div></a>
+            <a class="kpi-card kpi-link" href="#settings"><div class="kpi-label">Available Printers</div><div class="kpi-value" id="kpiPrinters">0</div><div class="kpi-sub" id="dashPrinters"></div></a>
+          </div>
+        </div>
+
+        <div class="dash-widget" data-w="revenue">
+          <section>
+            <div class="section-header">
+              <div><h2>Revenue</h2><p class="page-subtitle" style="margin:0;font-size:0.8125rem;" id="revSummary"></p></div>
+            </div>
+            <div class="chart-bars" id="dashSalesChart" role="list"></div>
+            <p class="pill" id="revDetail">Select a bar to see that period's revenue.</p>
+          </section>
+        </div>
+
+        <div class="dash-widget" data-w="ops">
+          <div class="grid-2">
+            <section>
+              <div class="section-header"><h2>Live print queue</h2></div>
+              <div id="dashQueue"></div>
+            </section>
+            <section>
+              <div class="section-header"><h2>Printers &amp; recent files</h2></div>
+              <div id="dashPrinterList" class="printer-list" style="margin-bottom:12px;"></div>
+              <div id="dashRecentFiles"></div>
+            </section>
+          </div>
+        </div>
+
+        <div class="dash-widget" data-w="recent">
+          <div class="grid-2">
+            <section>
+              <div class="section-header"><h2>Recent transactions</h2><a href="#sales" class="btn-sm btn-secondary" style="text-decoration:none;display:inline-flex;align-items:center;padding:5px 12px;border:1px solid var(--line-strong);border-radius:8px;color:var(--ink);">View all</a></div>
+              <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Ref</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead><tbody id="dashTx"></tbody></table></div>
+            </section>
+            <section>
+              <div class="section-header"><h2>Recent activity</h2></div>
+              <div id="dashActivity"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    
+    <div id="view-qr" class="admin-view" hidden>
+      <header class="page-header">
+        <div class="breadcrumb">Print Management / QR Code &amp; Access</div>
+        <h1>QR Code &amp; Customer Access</h1>
+        <p class="page-subtitle">Manage local Wi-Fi and public Cloudflare Tunnel access for customers.</p>
+      </header>
+
+      <div class="grid-2">
+        <section id="sign">
+          <h2 id="title"></h2>
+          <p>Customers can scan this QR code to print documents or send files.</p>
+          <div class="seg">
+            <button id="usePublic" type="button">Public access (Mobile Data)</button>
+            <button id="useLocal" type="button">Local network (Wi-Fi)</button>
+          </div>
+          <p id="state" class="badge"></p>
+          <img id="qr" alt="QR code">
+          <p id="url"></p>
+          <div class="seg">
+            <button id="copy" type="button" class="btn-secondary">Copy URL</button>
+            <button id="save_qr" type="button" class="btn-secondary">Download QR</button>
+            <button type="button" onclick="print()">Print signage</button>
+          </div>
+        </section>
+
+        <section>
+          <div class="section-header"><h2>Network &amp; Operating Mode</h2></div>
+          <label>Operating Mode
+            <select id="opMode">
+              <option value="auto">Automatic Mode (Local + Remote)</option>
+              <option value="local">Offline Local Mode (Wi-Fi Only)</option>
+              <option value="remote">Remote Mode (Cloudflare Tunnel)</option>
+            </select>
+          </label>
+          <p id="localNetInfo" class="pill"></p>
+          <p id="remoteNetInfo" class="pill"></p>
+          <div class="seg" style="margin:12px 0 18px;">
+            <button id="refreshNetBtn" type="button" class="btn-secondary btn-sm">Refresh Network</button>
+            <button id="reconnectTunnelBtn" type="button" class="btn-secondary btn-sm">Reconnect Tunnel</button>
+          </div>
+          <div class="section-header" style="margin-top:8px;"><h2>Customer Instructions</h2></div>
+          <ol style="margin:0;padding-left:18px;color:var(--muted);font-size:0.875rem;line-height:1.6;">
+            <li>Connect to the shop Wi-Fi (Local) or use mobile data (Remote).</li>
+            <li>Scan the QR code with your phone camera.</li>
+            <li>Upload a PDF, Word file, or photo and tap <strong>Send to print</strong>.</li>
+          </ol>
+        </section>
+      </div>
+    </div>
+
+    
+    <div id="view-files" class="admin-view" hidden>
+      <header class="page-header">
+        <div class="breadcrumb">Transactions / Files Received</div>
+        <h1>Files Received</h1>
+        <p class="page-subtitle">Manage incoming customer print jobs, file transfers, and shared files.</p>
+      </header>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Received</div>
+          <div class="kpi-value" id="filesTotal">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Awaiting Processing</div>
+          <div class="kpi-value" id="filesPending">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Completed</div>
+          <div class="kpi-value" id="filesDone">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Failed / Declined</div>
+          <div class="kpi-value" id="filesFailed">0</div>
+        </div>
+      </div>
+
+      <section>
+        <div class="section-header">
+          <h2>Print Queue &amp; Jobs</h2>
+        </div>
+        <div class="toolbar">
+          <input id="fileSearch" type="search" placeholder="Search by file name...">
+          <select id="fileStatus">
+            <option value="all">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="done">Done</option>
+            <option value="failed">Failed</option>
+            <option value="rejected">Declined</option>
+          </select>
+          <select id="fileSort">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="name">Name (A-Z)</option>
+          </select>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>File Name</th>
+                <th>Details</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="filesTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="grid-2">
+        <section>
+          <div class="section-header">
+            <h2>Direct File Transfers (Inbox)</h2>
+          </div>
+          <div id="inbox"></div>
+        </section>
+        <section>
+          <div class="section-header">
+            <h2>Share a File to a Phone</h2>
+          </div>
+          <div class="dropzone" style="padding:20px 14px;margin-bottom:12px;">
+            <input type="file" id="share" aria-label="Select file to share">
+            <span class="dropzone-title" style="font-size:0.9375rem;">Click or drop a file to share</span>
+            <span class="dropzone-hint">Generates a 6-digit download code for customers</span>
+          </div>
+          <div id="shared"></div>
+        </section>
+      </div>
+    </div>
+
+    
+    <div id="view-queue" class="admin-view" hidden>
+      <header class="page-header">
+        <div class="breadcrumb">Print Management / Print Queue &amp; Jobs</div>
+        <h1>Print Queue &amp; Jobs</h1>
+        <p class="page-subtitle">Monitor active print jobs, approve pending requests, and retry failed prints.</p>
+      </header>
+      <section>
+        <div class="section-header">
+          <h2>Active Queue</h2>
+          <button type="button" class="btn-secondary btn-sm" onclick="refresh()">Refresh</button>
+        </div>
+        <div id="queueList"></div>
+      </section>
+    </div>
+
+    <div id="view-printers" class="admin-view" hidden>
+      <header class="page-header">
+        <div class="breadcrumb">Print Management / Printer Management</div>
+        <h1>Printer Management</h1>
+        <p class="page-subtitle">View detected Windows printers and manage printer availability.</p>
+      </header>
+      <section>
+        <div class="section-header">
+          <div>
+            <h2>Installed Printers</h2>
+            <p class="page-subtitle" style="margin:0;font-size:0.8125rem;">Installed Windows printing devices detected on this computer.</p>
+          </div>
+          <button id="refreshPrintersBtn" type="button" class="btn-secondary btn-sm">Refresh Printers</button>
+        </div>
+        <div id="printersList" class="printer-list"></div>
+      </section>
+    </div>
+
+    <div id="view-sales" class="admin-view" hidden>
+      <header class="page-header">
+        <div class="breadcrumb">Transactions / Sales &amp; History</div>
+        <h1>Sales &amp; Transaction History</h1>
+        <p class="page-subtitle">Track revenue, filter transactions by date, and export financial reports.</p>
+      </header>
+
+      <div class="seg" style="margin-bottom:14px;">
+        <button id="tabSalesOverview" type="button" aria-pressed="true">Sales Overview</button>
+        <button id="tabSalesHistory" type="button" aria-pressed="false">Transaction History</button>
+      </div>
+
+      <div id="salesOverviewPane">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Filtered Revenue</div>
+          <div class="kpi-value" id="sales">₱0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Today's Sales</div>
+          <div class="kpi-value" id="salesToday">₱0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Completed Jobs</div>
+          <div class="kpi-value" id="salesCount">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Avg. Transaction</div>
+          <div class="kpi-value" id="salesAvg">₱0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Unpaid / Unverified</div>
+          <div class="kpi-value" id="salesUnpaid">₱0</div>
+          <div class="kpi-sub" id="salesUnpaidSub">Completed jobs not marked paid</div>
+        </div>
+      </div>
+
+      <section>
+        <div class="section-header">
+          <h2>Itemized Revenue Breakdown</h2>
+        </div>
+        <div class="donut-wrap">
+          <svg id="revDonut" width="96" height="96" viewBox="0 0 36 36" aria-label="B&W vs Color revenue chart">
+            <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--line)" stroke-width="3.5"></circle>
+            <circle id="revDonutColor" cx="18" cy="18" r="15.9" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-dasharray="0 100" stroke-dashoffset="25"></circle>
+          </svg>
+          <div class="kpi-grid" id="salesBreakdown" style="margin:0;flex:1;">
+            <div class="kpi-card"><div class="kpi-label">B&amp;W Printing</div><div class="kpi-value" id="revBw">₱0</div><div class="kpi-sub" id="revBwSub">0 jobs</div></div>
+            <div class="kpi-card"><div class="kpi-label">Color Printing</div><div class="kpi-value" id="revColor">₱0</div><div class="kpi-sub" id="revColorSub">0 jobs</div></div>
+            <div class="kpi-card"><div class="kpi-label">With Add-on Services</div><div class="kpi-value" id="revExtras">0</div><div class="kpi-sub">Jobs with extras</div></div>
+          </div>
+        </div>
+      </section>
+      </div>
+
+      <div id="salesHistoryPane" hidden>
+      <section>
+        <div class="toolbar">
+          <input id="from" type="date" aria-label="From date">
+          <input id="to" type="date" aria-label="To date">
+          <button id="presetToday" type="button" class="btn-secondary btn-sm">Today</button>
+          <button id="preset7d" type="button" class="btn-secondary btn-sm">7 Days</button>
+          <button id="presetMonth" type="button" class="btn-secondary btn-sm">This Month</button>
+          <button id="xlsx" type="button" class="btn-secondary btn-sm">Export Excel</button>
+          <button id="csv" type="button" class="btn-secondary btn-sm">Export CSV</button>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-header">
+          <h2>Transaction Records</h2>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Date &amp; Time</th>
+                <th>File / Service</th>
+                <th>Pages / Copies</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Payment</th>
+              </tr>
+            </thead>
+            <tbody id="salesTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+      </div>
+    </div>
+
+    
+    <div id="view-settings" class="admin-view" hidden>
+      <header class="page-header">
+        <div class="breadcrumb">System / Application Settings</div>
+        <h1>Application Settings</h1>
+        <p class="page-subtitle">Configure shop details, printers, pricing, network access, and backups.</p>
+      </header>
+
+      <div class="seg" id="settingsTabs" style="margin-bottom:16px;">
+        <button type="button" data-st="general" aria-pressed="true">General &amp; Security</button>
+        <button type="button" data-st="printing" aria-pressed="false">Printing &amp; Pricing</button>
+        <button type="button" data-st="brand" aria-pressed="false">Branding &amp; Payments</button>
+        <button type="button" data-st="storage" aria-pressed="false">Storage &amp; Network</button>
+        <button type="button" data-st="license" aria-pressed="false">License</button>
+      </div>
+
+      <div class="settings-pane" data-sp="general">
+      <section>
+        <div class="section-header">
+          <h2>General &amp; Security</h2>
+        </div>
+        <label>Shop name<input id="shop" placeholder="My Print Shop"></label>
+        <div class="grid-2">
+          <label>Customer print password (blank for none)<input id="pin" placeholder="Optional PIN"></label>
+          <label>New admin password (6+ characters)<input id="password" type="password" placeholder="Leave blank to keep current"></label>
+        </div>
+        <label class="checkbox-label" style="margin-top:12px;"><input id="startup" type="checkbox"> Start PrintStation automatically when Windows starts (minimized to tray)</label>
+      </section>
+      </div>
+
+      <div class="settings-pane" data-sp="printing" hidden>
+
+      <section>
+        <div class="section-header">
+          <div>
+            <h2>Printing Profiles</h2>
+            <p class="page-subtitle" style="margin:0;font-size:0.8125rem;">Configure paper types, assigned Windows printers, and B&amp;W / color pricing.</p>
+          </div>
+          <button id="addProfileBtn" type="button" class="btn-sm">+ Add Profile</button>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Profile Name</th>
+                <th>Windows Printer</th>
+                <th>B&amp;W (₱)</th>
+                <th>Color (₱)</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="profilesTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-header">
+          <div>
+            <h2>Additional Services</h2>
+            <p class="page-subtitle" style="margin:0;font-size:0.8125rem;">Manage non-printing add-on services such as lamination or binding.</p>
+          </div>
+          <button id="addServiceBtn" type="button" class="btn-sm">+ Add Service</button>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Service Name</th>
+                <th>Price (₱)</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="servicesTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-header">
+          <h2>Printing Preferences</h2>
+          <span id="autoStatusBadge" class="status-pill status-done">ON</span>
+        </div>
+        <div class="switch-card">
+          <div class="switch-info">
+            <h3>Automatic Printing (Print without approval)</h3>
+            <p>When enabled, eligible customer print requests proceed automatically. When disabled, admin approval is required.</p>
+          </div>
+          <label class="switch" aria-label="Print without approval">
+            <input id="auto" type="checkbox">
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+      </section>
+
+      </div>
+
+      <div class="settings-pane" data-sp="storage" hidden>
+      <section>
+        <div class="section-header">
+          <h2>Network &amp; Connectivity</h2>
+        </div>
+        <label class="checkbox-label"><input id="online" type="checkbox"> Allow mobile data through Cloudflare Tunnel</label>
+      </section>
+
+      <section>
+        <div class="section-header">
+          <h2>Storage &amp; File Retention</h2>
+        </div>
+        <p id="storageStats" class="pill">Loading storage info…</p>
+        <div class="grid-2">
+          <label>Auto-delete files older than
+            <select id="retentionDays">
+              <option value="1">24 hours</option>
+              <option value="3">3 days</option>
+              <option value="7">7 days</option>
+              <option value="14">14 days</option>
+              <option value="30">30 days</option>
+              <option value="0">Never (Manual only)</option>
+            </select>
+          </label>
+          <div style="display:flex;align-items:flex-end;">
+            <button id="runCleanupBtn" type="button" class="btn-secondary">Run Cleanup Now</button>
+          </div>
+        </div>
+      </section>
+
+      </div>
+
+      <div class="settings-pane" data-sp="brand" hidden>
+      <section>
+        <div class="section-header"><h2>Branding</h2></div>
+        <div class="grid-2">
+          <label>Accent color (customer pages)<input id="brandAccent" type="color" value="#153CCB" style="padding:4px;"></label>
+          <label>Shop logo<input id="brandLogoFile" type="file" accept="image/*"></label>
+        </div>
+        <div class="seg" style="align-items:center;">
+          <img id="brandLogoPreview" alt="Logo preview" hidden style="max-height:48px;max-width:160px;">
+          <button id="brandLogoClear" type="button" class="btn-secondary btn-sm">Remove logo</button>
+          <button id="brandAccentClear" type="button" class="btn-secondary btn-sm">Use default color</button>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-header"><h2>Customer payments</h2></div>
+        <p>Customers see this after sending an order and can enter their payment reference. Confirm payment under Sales &amp; History by opening a transaction and choosing Mark as paid.</p>
+        <label>Payment instructions<textarea id="payNote" rows="3" placeholder="e.g. GCash 0917 000 0000 - Juan Dela Cruz"></textarea></label>
+        <label>Payment QR code (GCash / Maya)<input id="payQrFile" type="file" accept="image/*"></label>
+        <div class="seg" style="align-items:center;">
+          <img id="payQrPreview" alt="Payment QR preview" hidden style="max-height:120px;">
+          <button id="payQrClear" type="button" class="btn-secondary btn-sm">Remove QR</button>
+        </div>
+      </section>
+
+      </div>
+
+      <div class="settings-pane" data-sp="license" hidden>
+      <section>
+        <div class="section-header"><h2>License</h2><span id="licBadge" class="status-pill status-pending">-</span></div>
+        <p id="licInfo" class="pill"></p>
+        <p class="pill">This computer's ID: <strong id="licMachine"></strong></p>
+        <label>License key<textarea id="licKey" rows="3" placeholder="Paste the license key you received"></textarea></label>
+        <button id="licActivate" type="button" class="btn-secondary">Activate license</button>
+      </section>
+      </div>
+
+      <section>
+        <div class="section-header">
+          <h2>Save Settings</h2>
+          <span id="unsavedBadge" class="status-pill status-pending" hidden>Unsaved changes</span>
+        </div>
+        <div class="seg">
+          <button id="save" type="button">Save changes</button>
+          <button id="resetSettingsBtn" type="button" class="btn-secondary">Reset</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="view-backup" class="admin-view" hidden>
+      <header class="page-header">
+        <div class="breadcrumb">System / Backup &amp; Restore</div>
+        <h1>Backup &amp; Restore</h1>
+        <p class="page-subtitle">Back up shop settings and transaction history, restore from a file, or clear old data.</p>
+      </header>
+      <section>
+        <div class="section-header"><h2>Data Management</h2></div>
+        <div class="seg">
+          <button id="backup" type="button" class="btn-secondary">Back up data</button>
+          <button id="clear" type="button" class="btn-danger">Clear history and files</button>
+        </div>
+        <label style="margin-top: 14px;">Restore a backup
+          <input type="file" id="restore" accept=".json">
+        </label>
+      </section>
+    </div>
+  </div>
+  <div id="txDrawerBackdrop" class="tx-drawer-backdrop" hidden></div>
+  <aside id="txDrawer" class="tx-drawer" hidden aria-label="Transaction details">
+    <div class="section-header" style="margin-bottom:4px;">
+      <h2>Transaction Details</h2>
+      <button id="closeTxDrawer" type="button" class="btn-secondary btn-sm">Close</button>
+    </div>
+    <div id="txDrawerBody"></div>
+  </aside>
+  <div id="sizePriceModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="sizePriceTitle">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="section-header" style="margin-bottom:8px;">
+        <h2 id="sizePriceTitle">Price per Paper Size</h2>
+        <button id="closeSizePrice" type="button" class="btn-secondary btn-sm">Done</button>
+      </div>
+      <p style="font-size:0.8125rem;margin-bottom:12px;">Leave blank to use the profile's default B&amp;W / Color price.</p>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Paper Size</th><th>B&amp;W (₱)</th><th>Color (₱)</th></tr></thead>
+          <tbody id="sizePriceBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="common.js"></script>
+<script>
+let pass = '', data, seen, sure
+const call = (url, body) => request('/api/admin' + url, { method: body ? 'POST' : 'GET', headers: { 'x-password': pass, ...(body && !(body instanceof FormData) && { 'content-type': 'application/json' }) }, body: body && (body instanceof FormData || typeof body === 'string' ? body : JSON.stringify(body)) })
+const say = toast
+let mode, was, states = {}
+
+const VIEWS = ['dashboard', 'qr', 'files', 'queue', 'printers', 'sales', 'settings', 'backup']
+const route = () => {
+  const hash = (location.hash || '#dashboard').replace('#', '')
+  const active = VIEWS.includes(hash) ? hash : 'dashboard'
+  VIEWS.forEach(v => { const elView = $('view-' + v); if (elView) elView.hidden = v !== active })
+  document.querySelectorAll('.sidebar-nav a').forEach(a => a.ariaCurrent = String(a.hash === '#' + active))
+}
+addEventListener('hashchange', route)
+route()
+
+const toggleMenu = open => {
+  const isOpen = open ?? !$('sidebar').classList.contains('open')
+  $('sidebar').classList.toggle('open', isOpen)
+  $('sidebarBackdrop').classList.toggle('open', isOpen)
+  $('menuBtn').setAttribute('aria-expanded', String(isOpen))
+}
+$('menuBtn').onclick = () => toggleMenu()
+$('sidebarBackdrop').onclick = () => toggleMenu(false)
+document.querySelectorAll('.sidebar-nav a').forEach(a => a.addEventListener('click', () => toggleMenu(false)))
+$('collapseBtn').onclick = () => {
+  $('sidebar').classList.toggle('collapsed')
+  $('adminMain').classList.toggle('collapsed')
+}
+
+const show = () => {
+  const pick = mode || (data.public ? 'public' : 'local'), link = data[pick]
+  $('usePublic').ariaPressed = pick === 'public'
+  $('useLocal').ariaPressed = pick === 'local'
+  $('qr').hidden = !link
+  if (link) $('qr').src = link.qr
+  $('url').textContent = link ? link.url : 'Public access is unavailable.'
+  $('copy').disabled = $('save_qr').disabled = !link
+  $('state').textContent = pick === 'local' ? 'Same Wi-Fi only' : link ? 'Connected: Wi-Fi and mobile data' : 'Not connected'
+  $('state').dataset.ok = !!link
+}
+for (const [id, value] of [['usePublic', 'public'], ['useLocal', 'local']]) $(id).onclick = () => { mode = value; show() }
+$('copy').onclick = () => navigator.clipboard.writeText($('url').textContent).then(() => say('URL copied'), () => say('Copy failed. Select the URL instead.'))
+$('save_qr').onclick = () => el('a', { href: $('qr').src, download: 'printstation-qr.png' }).click()
+
+const download = async (url, name) => {
+  const r = await call(url)
+  if (!r.ok) return say('Download failed')
+  el('a', { href: URL.createObjectURL(await r.blob()), download: name }).click()
+}
+const button = (text, onclick) => el('button', { textContent: text, onclick })
+const card = (...items) => { const d = el('div', { className: 'job' }); d.append(...items); return d }
+
+const peso = n => '₱' + Number(n || 0).toLocaleString('en-PH', { maximumFractionDigits: 2 })
+const dayStart = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x }
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x }
+const inRange = (j, a, b) => { const t = new Date(j.date).getTime(); return t >= a.getTime() && t < b.getTime() }
+const sumJobs = (jobs, a, b) => jobs.filter(j => inRange(j, a, b)).reduce((t, j) => t + j.price, 0)
+const cmp = (cur, prev, label) => {
+  if (!prev) return { text: 'No earlier data to compare', cls: '' }
+  const pct = Math.round(((cur - prev) / prev) * 100)
+  return { text: (pct > 0 ? '▲ ' : pct < 0 ? '▼ ' : '– ') + Math.abs(pct) + '% vs ' + label, cls: pct > 0 ? 'delta-up' : pct < 0 ? 'delta-down' : '' }
+}
+const setCmp = (id, c) => { $(id).textContent = c.text; $(id).className = 'kpi-sub ' + c.cls }
+const periodRange = () => {
+  const p = $('dashPeriod').value, now = new Date(), sod = dayStart(now)
+  if (p === '7' || p === '30') {
+    const n = +p, start = addDays(sod, -(n - 1)), end = addDays(sod, 1)
+    return { unit: 'day', start, end, pstart: addDays(start, -n), pend: start, label: 'previous ' + n + ' days' }
+  }
+  const y = now.getFullYear(), m = now.getMonth()
+  if (p === 'month') return { unit: 'day', start: new Date(y, m, 1), end: new Date(y, m + 1, 1), pstart: new Date(y, m - 1, 1), pend: new Date(y, m, 1), label: 'last month' }
+  return { unit: 'month', start: new Date(y, 0, 1), end: new Date(y + 1, 0, 1), pstart: new Date(y - 1, 0, 1), pend: new Date(y, 0, 1), label: 'last year' }
+}
+const alertItem = (level, text, actionLabel, action) => {
+  const d = el('div', { className: 'alert-item alert-' + level })
+  d.append(el('span', { textContent: text }))
+  if (actionLabel) d.append(el('button', { type: 'button', className: 'btn-secondary btn-sm', textContent: actionLabel, onclick: action }))
+  return d
+}
+const renderDashboard = () => {
+  const jobs = data.jobs, done = jobs.filter(j => j.status === 'done')
+  const sod = dayStart(new Date()), tomorrow = addDays(sod, 1), yesterday = addDays(sod, -1)
+  const now = new Date(), mStart = new Date(now.getFullYear(), now.getMonth(), 1), pmStart = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+  const hour = now.getHours()
+  $('dashDate').textContent = now.toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+  $('dashGreeting').textContent = (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening') + ' — ' + data.settings.shop
+  $('dashShopLine').textContent = 'Shop performance and print operations at a glance.'
+
+  const today = sumJobs(done, sod, tomorrow), yest = sumJobs(done, yesterday, sod)
+  const month = sumJobs(done, mStart, tomorrow), pmonth = sumJobs(done, pmStart, mStart)
+  const txToday = done.filter(j => inRange(j, sod, tomorrow)).length, txYest = done.filter(j => inRange(j, yesterday, sod)).length
+  $('kpiSalesToday').textContent = peso(today); setCmp('kpiSalesTodayCmp', cmp(today, yest, 'yesterday'))
+  $('kpiSalesMonth').textContent = peso(month); setCmp('kpiSalesMonthCmp', cmp(month, pmonth, 'last month'))
+  $('kpiTxToday').textContent = txToday; setCmp('kpiTxTodayCmp', cmp(txToday, txYest, 'yesterday'))
+  $('kpiPending').textContent = jobs.filter(j => ['pending', 'failed'].includes(j.status)).length
+  $('kpiDone').textContent = done.filter(j => inRange(j, sod, tomorrow)).length
+  $('kpiPrinters').textContent = data.printers.length
+  $('dashPrinters').textContent = data.printers.length ? 'Detected by Windows' : 'None detected'
+
+  const r = periodRange(), buckets = []
+  for (let c = new Date(r.start); c < r.end;) {
+    const next = r.unit === 'day' ? addDays(c, 1) : new Date(c.getFullYear(), c.getMonth() + 1, 1)
+    const inB = done.filter(j => inRange(j, c, next))
+    buckets.push({ start: new Date(c), sum: inB.reduce((t, j) => t + j.price, 0), n: inB.length })
+    c = next
+  }
+  const total = buckets.reduce((t, b) => t + b.sum, 0), prev = sumJobs(done, r.pstart, r.pend), c0 = cmp(total, prev, r.label)
+  $('revSummary').textContent = peso(total) + ' · ' + buckets.reduce((t, b) => t + b.n, 0) + ' transactions · ' + c0.text
+  const max = Math.max(...buckets.map(b => b.sum), 1), step = Math.ceil(buckets.length / 8)
+  const fmt = b => r.unit === 'day' ? b.start.toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }) : b.start.toLocaleDateString('en-PH', { month: 'short' })
+  $('dashSalesChart').replaceChildren(...buckets.map((b, i) => {
+    const col = el('div', { className: 'chart-bar-col', tabIndex: 0, role: 'listitem', title: fmt(b) + ': ' + peso(b.sum) })
+    const bar = el('div', { className: 'chart-bar' })
+    bar.style.height = Math.max(4, Math.round((b.sum / max) * 110)) + 'px'
+    const pick = () => { $('revDetail').textContent = fmt(b) + ' — ' + peso(b.sum) + ' from ' + b.n + ' transaction(s)' }
+    col.onclick = pick; col.onkeydown = e => { if (e.key === 'Enter') pick() }
+    col.append(bar, el('span', { className: 'chart-bar-label', textContent: i % step === 0 ? fmt(b) : '' }))
+    return col
+  }))
+
+  const alerts = [], failed = jobs.filter(j => j.status === 'failed').length, waiting = jobs.filter(j => j.status === 'pending').length
+  if (!data.printers.length) alerts.push(alertItem('danger', 'No Windows printers were detected on this computer.', 'Printer settings', () => { location.hash = '#settings' }))
+  if (failed) alerts.push(alertItem('danger', failed + ' print job(s) failed.', 'Review jobs', () => { location.hash = '#files' }))
+  if (waiting && !data.settings.auto) alerts.push(alertItem('warn', waiting + ' print job(s) awaiting your approval.', 'Review jobs', () => { location.hash = '#files' }))
+  if (data.settings.online && !data.public) alerts.push(alertItem('warn', 'Remote access is enabled but the Cloudflare Tunnel is not connected (' + data.note + ').', 'Reconnect', async () => { await call('/tunnel/reconnect', {}); say('Reconnecting Cloudflare Tunnel…') }))
+  if (data.note === 'Online' && !data.settings.pin) alerts.push(alertItem('warn', 'Public access is online without a customer print password.', 'Set password', () => { location.hash = '#settings' }))
+  $('alertCount').hidden = !alerts.length
+  $('alertCount').textContent = alerts.length
+  $('dashAlerts').replaceChildren(...(alerts.length ? alerts : [alertItem('ok', 'All clear — nothing needs your attention right now.')]))
+
+  const queue = jobs.filter(j => ['pending', 'printing'].includes(j.status))
+  $('dashQueue').replaceChildren(...(queue.length ? queue.slice(0, 6).map(j => {
+    const row = card(el('strong', { textContent: j.name }), el('div', { textContent: j.copies + 'x · ' + (j.color ? 'Color' : 'B&W') + ' · ' + peso(j.price) }), el('span', { className: 'status-pill status-' + j.status, textContent: j.status }))
+    if (j.status === 'pending') { row.append(button('Print', async () => { await call('/jobs/' + j.id + '/print', {}); refresh() }), button('Decline', async () => { await call('/jobs/' + j.id + '/reject', {}); refresh() })) }
+    return row
+  }) : [el('p', { className: 'pill', textContent: 'The print queue is empty.' })]))
+  $('dashPrinterList').replaceChildren(...(data.printers.length ? data.printers.map(n => { const d = el('div', { className: 'printer-item' }); d.append(el('div', { className: 'printer-name', textContent: n })); return d }) : [el('p', { className: 'pill', textContent: 'No printers detected.' })]))
+  $('dashRecentFiles').replaceChildren(...(data.inbox.length ? data.inbox.slice(0, 3).map(i => el('p', { className: 'pill', textContent: i.name + ' · ' + new Date(i.date).toLocaleString() })) : [el('p', { className: 'pill', textContent: 'No files received yet.' })]))
+
+  const recentTx = done.slice(0, 5)
+  $('dashTx').replaceChildren(...(recentTx.length ? recentTx.map(j => {
+    const tr = el('tr')
+    tr.append(el('td', { className: 'nowrap', textContent: j.receipt || String(j.id).slice(-6) }), el('td', { className: 'nowrap', textContent: new Date(j.date).toLocaleString() }), el('td', { className: 'nowrap', textContent: peso(j.price) }), (() => { const td = el('td'); td.append(el('span', { className: 'status-pill status-done', textContent: 'done' })); return td })())
+    return tr
+  }) : [(() => { const tr = el('tr'); tr.append(el('td', { colSpan: 4, textContent: 'No completed transactions yet.' })); return tr })()]))
+  const events = [...jobs.map(j => ({ date: j.date, text: 'Print job ' + j.status + ': ' + j.name })), ...data.inbox.map(i => ({ date: i.date, text: 'File received: ' + i.name }))].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 6)
+  $('dashActivity').replaceChildren(...(events.length ? events.map(e => el('p', { className: 'pill', textContent: new Date(e.date).toLocaleString() + ' — ' + e.text })) : [el('p', { className: 'pill', textContent: 'No recent activity.' })]))
+}
+
+const WIDGETS = { alerts: 'Needs attention', kpis: 'Key metrics', revenue: 'Revenue', ops: 'Live operations', recent: 'Recent transactions & activity' }
+const loadLayout = () => { try { const l = JSON.parse(store('ps_dash') || ''); if (Array.isArray(l.order) && l.hidden) return l } catch {} return { order: Object.keys(WIDGETS), hidden: [] } }
+let layout = loadLayout()
+const applyLayout = () => {
+  const box = $('dashWidgets')
+  for (const k of layout.order) { const w = box.querySelector('[data-w="' + k + '"]'); if (w) { box.append(w); w.hidden = layout.hidden.includes(k) } }
+  const list = $('dashCustomizeList')
+  list.replaceChildren(...layout.order.map((k, i) => {
+    const row = el('div', { className: 'customize-row' })
+    const lab = el('label', { className: 'checkbox-label', style: 'flex:1;margin:0;' })
+    const cb = el('input', { type: 'checkbox', checked: !layout.hidden.includes(k) })
+    cb.onchange = () => { layout.hidden = cb.checked ? layout.hidden.filter(h => h !== k) : [...layout.hidden, k]; saveLayout() }
+    lab.append(cb, WIDGETS[k])
+    const move = d => () => { const j = i + d; if (j < 0 || j >= layout.order.length) return; [layout.order[i], layout.order[j]] = [layout.order[j], layout.order[i]]; saveLayout() }
+    row.append(lab, el('button', { type: 'button', className: 'btn-secondary btn-sm', textContent: '▲', ariaLabel: 'Move up', onclick: move(-1) }), el('button', { type: 'button', className: 'btn-secondary btn-sm', textContent: '▼', ariaLabel: 'Move down', onclick: move(1) }))
+    return row
+  }))
+}
+const saveLayout = () => { store('ps_dash', JSON.stringify(layout)); applyLayout() }
+$('dashCustomize').onclick = () => { const open = $('dashCustomizePanel').hidden; $('dashCustomizePanel').hidden = !open; $('dashCustomize').setAttribute('aria-expanded', String(open)) }
+$('dashReset').onclick = () => { layout = { order: Object.keys(WIDGETS), hidden: [] }; saveLayout(); say('Dashboard layout restored') }
+$('dashPeriod').onchange = () => data && renderDashboard()
+$('dashRefresh').onclick = () => busy($('dashRefresh'), async () => { await refresh() })
+applyLayout()
+
+const renderFiles = () => {
+  const q = $('fileSearch').value.toLowerCase()
+  const st = $('fileStatus').value
+  const sort = $('fileSort').value
+  $('filesTotal').textContent = data.jobs.length
+  $('filesPending').textContent = data.jobs.filter(j => j.status === 'pending').length
+  $('filesDone').textContent = data.jobs.filter(j => j.status === 'done').length
+  $('filesFailed').textContent = data.jobs.filter(j => ['failed', 'rejected'].includes(j.status)).length
+
+  let list = data.jobs.filter(j => (!q || j.name.toLowerCase().includes(q)) && (st === 'all' || j.status === st))
+  if (sort === 'oldest') list = [...list].reverse()
+  else if (sort === 'name') list = [...list].sort((a, b) => a.name.localeCompare(b.name))
+
+  if (!list.length) {
+    $('filesTableBody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No matching print jobs found.</td></tr>'
+    return
+  }
+  const extBadge = name => {
+    const ext = (name.split('.').pop() || '').toUpperCase().slice(0, 4)
+    return `<span class="file-ext-badge">${ext}</span>`
+  }
+  $('filesTableBody').replaceChildren(...list.slice(0, 50).map(j => {
+    const tr = el('tr')
+    const tdN = el('td'); tdN.append(el('span', { className: 'file-ext-badge', textContent: (j.name.split('.').pop() || '').toUpperCase().slice(0, 4) }), document.createTextNode(j.name))
+    tr.append(
+      tdN,
+      el('td', { textContent: `${j.range || 'all pages'}, ${j.copies}x, ${j.color ? 'Color' : 'B&W'}, ${j.paper}` }),
+      el('td', { className: 'nowrap', textContent: new Date(j.date).toLocaleString() }),
+      (() => { const td = el('td', { className: 'nowrap' }); td.append(el('span', { className: `status-pill status-${j.status}`, textContent: j.status })); return td })(),
+      (() => {
+        const td = el('td', { className: 'nowrap' })
+        if (['pending', 'failed'].includes(j.status)) {
+          td.append(
+            button('Print', async () => { await call(`/jobs/${j.id}/print`, {}); refresh() }),
+            button('Decline', async () => { await call(`/jobs/${j.id}/reject`, {}); refresh() })
+          )
+        } else {
+          td.textContent = '—'
+        }
+        return td
+      })()
+    )
+    return tr
+  }))
+}
+
+const payLabel = j => j.paid ? 'Paid' : j.payRef ? 'Reference submitted - verify' : 'Unpaid'
+const closeTx = () => { $('txDrawer').hidden = true; $('txDrawerBackdrop').hidden = true }
+const openTx = j => {
+  const rows = [['Receipt', j.receipt || String(j.id).slice(-6)], ['Date', new Date(j.date).toLocaleString()], ['File', j.name], ['Specs', `${j.paper} · ${j.type} · ${j.color ? 'Color' : 'B&W'}`], ['Pages / copies', `${j.range || 'all'} (${j.copies}x)${j.nup > 1 ? ' · ' + j.nup + ' pages per sheet' : ''}`], ['Extras', (j.extras && j.extras.length) ? j.extras.join(', ') : 'None'], ['Total', '₱' + j.price + ' (' + j.status + ')'], ['Payment', payLabel(j) + (j.payRef ? ' · Ref ' + j.payRef : '') + (j.payMethod ? ' · ' + j.payMethod : '')]]
+  const lines = rows.map(([k, v]) => { const p = el('p', { className: 'pill' }); p.append(el('strong', { textContent: k + ': ' }), document.createTextNode(String(v))); return p })
+  const btn = button(j.paid ? 'Mark as unpaid' : 'Mark as paid', async () => { await call('/pay/' + j.id, { paid: !j.paid }); closeTx(); refresh() })
+  $('txDrawerBody').replaceChildren(...lines, btn)
+  $('txDrawerBackdrop').hidden = false
+  $('txDrawer').hidden = false
+}
+
+const list = () => {
+  const day = d => new Date(d).toLocaleDateString('en-CA')
+  const todayKey = day(Date.now())
+  const jobs = data.jobs.filter(j => (!$('from').value || day(j.date) >= $('from').value) && (!$('to').value || day(j.date) <= $('to').value))
+  const doneJobs = jobs.filter(j => j.status === 'done')
+  const rev = doneJobs.reduce((t, j) => t + j.price, 0)
+  const todayRev = data.jobs.filter(j => j.status === 'done' && day(j.date) === todayKey).reduce((t, j) => t + j.price, 0)
+  $('sales').textContent = '₱' + rev
+  $('salesToday').textContent = '₱' + todayRev
+  $('salesCount').textContent = doneJobs.length
+  $('salesAvg').textContent = '₱' + (doneJobs.length ? Math.round(rev / doneJobs.length) : 0)
+
+  const bwJobs = doneJobs.filter(j => !j.color), colJobs = doneJobs.filter(j => j.color)
+  const bwRev = bwJobs.reduce((t, j) => t + j.price, 0), colRev = colJobs.reduce((t, j) => t + j.price, 0)
+  $('revBw').textContent = '₱' + bwRev
+  $('revBwSub').textContent = `${bwJobs.length} job(s) · ${rev ? Math.round((bwRev / rev) * 100) : 0}%`
+  $('revColor').textContent = '₱' + colRev
+  $('revColorSub').textContent = `${colJobs.length} job(s) · ${rev ? Math.round((colRev / rev) * 100) : 0}%`
+  $('revExtras').textContent = doneJobs.filter(j => j.extras && j.extras.length).length
+  const colPct = rev ? Math.round((colRev / rev) * 100) : 0
+  $('revDonutColor').setAttribute('stroke-dasharray', `${colPct} ${100 - colPct}`)
+
+  const unpaid = doneJobs.filter(j => !j.paid)
+  $('salesUnpaid').textContent = '₱' + unpaid.reduce((t, j) => t + j.price, 0)
+  $('salesUnpaidSub').textContent = unpaid.length + ' completed job(s) not marked paid'
+
+  if (!jobs.length) {
+    $('salesTableBody').innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No transactions found for this date range.</td></tr>'
+    return
+  }
+  $('salesTableBody').replaceChildren(...jobs.slice(0, 50).map(j => {
+    const tr = el('tr')
+    tr.onclick = () => openTx(j)
+    tr.append(
+      el('td', { className: 'nowrap', textContent: String(j.id).slice(-6) }),
+      el('td', { className: 'nowrap', textContent: new Date(j.date).toLocaleString() }),
+      el('td', { textContent: j.name }),
+      el('td', { className: 'nowrap', textContent: `${j.range || 'all'} (${j.copies}x)` }),
+      el('td', { className: 'nowrap', textContent: '₱' + j.price }),
+      (() => { const td = el('td', { className: 'nowrap' }); td.append(el('span', { className: `status-pill status-${j.status}`, textContent: j.status })); return td })(),
+      (() => { const td = el('td', { className: 'nowrap' }); td.append(el('span', { className: 'status-pill ' + (j.paid ? 'status-done' : j.payRef ? 'status-pending' : 'status-failed'), textContent: j.paid ? 'Paid' : j.payRef ? 'Verify' : 'Unpaid' })); return td })()
+    )
+    return tr
+  }))
+}
+
+const refresh = async () => {
+  const r = await call('/state').catch(() => ({ ok: false, status: 0 }))
+  if (!r.ok) { say(r.status === 401 ? 'Wrong password' : r.status === 429 ? 'Too many tries. Wait one minute.' : 'Cannot reach the server. Retrying…'); return false }
+  data = await r.json()
+  const ids = [...data.inbox, ...data.jobs].map(i => i.id)
+  if (seen && ids.some(i => !seen.has(i))) {
+    say('New file received')
+    beep(880)
+    if (window.Notification?.permission === 'granted') new Notification('New file received')
+  }
+  seen = new Set(ids)
+  show()
+  const address = data.public?.url || ''
+  if (was !== undefined && was !== address) say(address ? 'Cloudflare Tunnel connected. Use the new QR code.' : 'Cloudflare Tunnel disconnected')
+  was = address
+  for (const j of data.jobs) {
+    if (states[j.id] && states[j.id] !== j.status && ['done', 'failed'].includes(j.status)) say(j.status === 'done' ? `Sent to printer: ${j.name}` : `Printing failed: ${j.name}`)
+    states[j.id] = j.status
+  }
+  $('title').textContent = data.settings.shop
+  const activeQ = data.jobs.filter(j => ['pending', 'printing', 'failed'].includes(j.status))
+  $('queueList').replaceChildren(...(activeQ.length ? activeQ.map(j => {
+    const c = card(el('strong', { textContent: j.name }), el('div', { textContent: `${j.copies}x · ${j.color ? 'Color' : 'B&W'} · ${j.paper} · ₱${j.price} · ${j.status}` }))
+    if (['pending', 'failed'].includes(j.status)) for (const a of ['print', 'reject']) c.append(button(a === 'print' ? 'Print' : 'Decline', async () => { await call(`/jobs/${j.id}/${a}`, {}); refresh() }))
+    return c
+  }) : [el('p', { className: 'pill', textContent: 'No active or pending print jobs.' })]))
+  if (data.license) {
+    const l = data.license
+    $('licMachine').textContent = l.machine || '—'
+    $('licBadge').textContent = l.state
+    $('licBadge').className = 'status-pill ' + (l.state === 'licensed' ? 'status-done' : l.state === 'trial' ? 'status-pending' : 'status-failed')
+    const expInfo = l.expires ? (() => { const d = Math.max(0, Math.ceil((new Date(l.expires) - Date.now()) / 86400000)); return ` · ${d} day(s) left (Expires ${new Date(l.expires).toLocaleDateString()})` })() : ' · Lifetime License'
+    $('licInfo').textContent = l.state === 'licensed' ? `Licensed${l.shop ? ' to ' + l.shop : ''}${expInfo}` : l.state === 'trial' ? `Free trial: ${l.daysLeft} day(s) left` : (l.reason || 'Trial expired')
+  }
+  $('opMode').value = data.settings.mode || 'auto'
+  $('localNetInfo').textContent = `Local LAN: ${data.ip || 'localhost'}:${data.port || 3000} (${data.local?.url || ''})`
+  $('remoteNetInfo').textContent = `Cloudflare Tunnel: ${data.note}${data.public?.url ? ' · ' + data.public.url : ''}`
+  renderPrinters()
+  $('inbox').replaceChildren(...(data.inbox.length ? data.inbox.map(i => card(el('strong', { textContent: i.name }), button('Download', () => download('/file/' + i.id, i.name)))) : [el('p', { className: 'pill', textContent: 'No files received yet.' })]))
+  $('shared').replaceChildren(...data.shared.map(s => el('p', { className: 'pill', textContent: `Code ${s.code}: ${s.name}` })))
+  renderDashboard()
+  renderFiles()
+  list()
+  return true
+}
+
+let profileRows = [], serviceRows = []
+const markDirty = (dirty = true) => { $('unsavedBadge').hidden = !dirty }
+const updateAutoBadge = () => {
+  const on = $('auto').checked
+  $('autoStatusBadge').textContent = on ? 'ON' : 'OFF'
+  $('autoStatusBadge').className = 'status-pill ' + (on ? 'status-done' : 'status-pending')
+}
+$('auto').onchange = () => { updateAutoBadge(); markDirty() }
+$('online').onchange = $('shop').oninput = $('pin').oninput = $('password').oninput = () => markDirty()
+
+const renderPrinters = () => {
+  const list = data?.printers || []
+  if (!list.length) {
+    $('printersList').innerHTML = '<p class="pill">No Windows printers detected on this computer.</p>'
+    return
+  }
+  $('printersList').replaceChildren(...list.map(name => {
+    const item = el('div', { className: 'printer-item' })
+    item.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>'
+    const info = el('div')
+    info.append(el('div', { className: 'printer-name', textContent: name }), el('span', { className: 'status-pill status-done', textContent: 'Detected' }))
+    item.append(info)
+    return item
+  }))
+}
+
+const renderProfilesTable = () => {
+  const printers = ['', ...(data?.printers || [])]
+  if (!profileRows.length) {
+    $('profilesTableBody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No printing profiles. Click "+ Add Profile" to create one.</td></tr>'
+    return
+  }
+  $('profilesTableBody').replaceChildren(...profileRows.map((p, idx) => {
+    const tr = el('tr')
+    const nameIn = el('input', { className: 'table-input', value: p.name, placeholder: 'Profile name' })
+    nameIn.oninput = () => { p.name = nameIn.value; markDirty() }
+    const prSel = el('select', { className: 'table-input' })
+    prSel.append(...printers.map(pr => new Option(pr || 'Default', pr)))
+    prSel.value = p.printer
+    prSel.onchange = () => { p.printer = prSel.value; markDirty() }
+    const bwIn = el('input', { className: 'table-input', type: 'number', min: 0, step: '0.5', value: p.bw })
+    bwIn.oninput = () => { p.bw = bwIn.value; markDirty() }
+    const colIn = el('input', { className: 'table-input', type: 'number', min: 0, step: '0.5', value: p.color })
+    colIn.oninput = () => { p.color = colIn.value; markDirty() }
+    const sizesBtn = el('button', { className: 'btn-secondary btn-sm', type: 'button', textContent: 'Sizes', style: 'margin-right:6px;' })
+    sizesBtn.onclick = () => openSizePrices(p)
+    const delBtn = el('button', { className: 'btn-danger btn-sm', type: 'button', textContent: 'Delete' })
+    delBtn.onclick = () => {
+      if (confirm(`Delete profile "${p.name || 'Untitled'}"?`)) { profileRows.splice(idx, 1); renderProfilesTable(); markDirty() }
+    }
+    const actTd = el('td', { className: 'nowrap' }); actTd.append(sizesBtn, delBtn)
+    tr.append(...[nameIn, prSel, bwIn, colIn].map(c => { const td = el('td'); td.append(c); return td }), actTd)
+    return tr
+  }))
+}
+
+const renderServicesTable = () => {
+  if (!serviceRows.length) {
+    $('servicesTableBody').innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--muted);">No additional services. Click "+ Add Service" to create one.</td></tr>'
+    return
+  }
+  $('servicesTableBody').replaceChildren(...serviceRows.map((s, idx) => {
+    const tr = el('tr')
+    const nameIn = el('input', { className: 'table-input', value: s.name, placeholder: 'Service name' })
+    nameIn.oninput = () => { s.name = nameIn.value; markDirty() }
+    const priceIn = el('input', { className: 'table-input', type: 'number', min: 0, step: '0.5', value: s.price })
+    priceIn.oninput = () => { s.price = priceIn.value; markDirty() }
+    const delBtn = el('button', { className: 'btn-danger btn-sm', type: 'button', textContent: 'Delete' })
+    delBtn.onclick = () => {
+      if (confirm(`Delete service "${s.name || 'Untitled'}"?`)) { serviceRows.splice(idx, 1); renderServicesTable(); markDirty() }
+    }
+    tr.append(...[nameIn, priceIn, delBtn].map(c => { const td = el('td'); td.append(c); return td }))
+    return tr
+  }))
+}
+
+const PAPER_SIZES = ['A4', 'A5', 'A6', 'Letter', 'Legal', '4R', '5R', 'Custom']
+const openSizePrices = p => {
+  $('sizePriceTitle').textContent = `Price per Size — ${p.name || 'Profile'}`
+  p.sizePrices = p.sizePrices || {}
+  $('sizePriceBody').replaceChildren(...PAPER_SIZES.map(sz => {
+    const tr = el('tr'), cur = p.sizePrices[sz] || {}
+    const bw = el('input', { className: 'table-input', type: 'number', min: 0, step: '0.5', placeholder: String(p.bw), value: cur.bw ?? '' })
+    const col = el('input', { className: 'table-input', type: 'number', min: 0, step: '0.5', placeholder: String(p.color), value: cur.color ?? '' })
+    const sync = () => {
+      if (bw.value === '' && col.value === '') delete p.sizePrices[sz]
+      else p.sizePrices[sz] = { bw: bw.value === '' ? Number(p.bw) : Number(bw.value), color: col.value === '' ? Number(p.color) : Number(col.value) }
+      markDirty()
+    }
+    bw.oninput = col.oninput = sync
+    tr.append(el('td', { textContent: sz }), (() => { const td = el('td'); td.append(bw); return td })(), (() => { const td = el('td'); td.append(col); return td })())
+    return tr
+  }))
+  $('sizePriceModal').hidden = false
+}
+$('closeSizePrice').onclick = () => { $('sizePriceModal').hidden = true }
+
+$('addProfileBtn').onclick = () => { profileRows.push({ name: 'New Profile', printer: '', bw: 5, color: 15, sizePrices: {} }); renderProfilesTable(); markDirty() }
+$('addServiceBtn').onclick = () => { serviceRows.push({ name: 'New Service', price: 10 }); renderServicesTable(); markDirty() }
+$('refreshPrintersBtn').onclick = () => busy($('refreshPrintersBtn'), async () => { await refresh(); say('Printers refreshed') })
+$('refreshNetBtn').onclick = () => busy($('refreshNetBtn'), async () => { await refresh(); say('Network status refreshed') })
+$('reconnectTunnelBtn').onclick = () => busy($('reconnectTunnelBtn'), async () => {
+  await call('/tunnel/reconnect', {})
+  say('Reconnecting Cloudflare Tunnel…')
+  setTimeout(refresh, 2500)
+})
+$('opMode').onchange = async () => {
+  const m = $('opMode').value
+  const online = m === 'local' ? false : m === 'remote' ? true : $('online').checked
+  $('online').checked = online
+  await call('/settings', { ...data.settings, mode: m, online })
+  say(`Switched to ${m === 'local' ? 'Offline Local Mode' : m === 'remote' ? 'Remote Mode' : 'Automatic Mode'}`)
+  refresh()
+}
+$('resetSettingsBtn').onclick = () => { fill(); say('Changes reverted') }
+
+const loadStorage = async () => {
+  try {
+    const r = await call('/storage')
+    if (!r.ok) return
+    const st = await r.json()
+    $('retentionDays').value = String(st.retentionDays ?? 7)
+    const mb = (st.totalBytes / 1048576).toFixed(2)
+    $('storageStats').textContent = `Stored files: ${st.totalFiles} · Space used: ${mb} MB`
+  } catch {}
+}
+$('runCleanupBtn').onclick = () => busy($('runCleanupBtn'), async () => {
+  const r = await call('/cleanup', { retentionDays: Number($('retentionDays').value) })
+  if (r.ok) {
+    const st = await r.json()
+    say(`Cleanup complete: ${st.removedFiles} file(s) removed`)
+    loadStorage()
+  }
+})
+$('retentionDays').onchange = async () => {
+  await call('/cleanup', { retentionDays: Number($('retentionDays').value) })
+  say('Retention policy updated')
+}
+
+const fill = () => {
+  $('payNote').value = data.settings.payNote || ''
+  $('brandAccent').value = data.settings.brandAccent || '#153CCB'
+  $('brandAccent').dataset.off = data.settings.brandAccent ? '' : '1'
+  brandLogo = data.settings.brandLogo || ''
+  payQr = data.settings.payQr || ''
+  showImg($('brandLogoPreview'), brandLogo)
+  showImg($('payQrPreview'), payQr)
+  for (const k of ['shop', 'pin']) $(k).value = data.settings[k]
+  for (const k of ['auto', 'online']) $(k).checked = data.settings[k]
+  if ($('startup')) $('startup').checked = !!data.startup
+  profileRows = (data.settings.profiles || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const [name = '', printer = '', bw = '0', color = '0', sp = ''] = l.split('|').map(x => x.trim())
+    let sizePrices = {}
+    if (sp) { try { sizePrices = JSON.parse(sp) } catch {} }
+    return { name, printer, bw, color, sizePrices }
+  })
+  serviceRows = (data.settings.services || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const [name = '', price = '0'] = l.split('|').map(x => x.trim())
+    return { name, price }
+  })
+  renderProfilesTable()
+  renderServicesTable()
+  updateAutoBadge()
+  markDirty(false)
+  loadStorage()
+}
+const signIn = () => busy($('enter'), async () => {
+  $('loginErr').hidden = true
+  pass = $('password0').value
+  window.Notification?.requestPermission()
+  if (!await refresh()) {
+    $('loginErr').textContent = 'Incorrect password or server unreachable.'
+    $('loginErr').hidden = false
+    return
+  }
+  try { sessionStorage.setItem('ps_admin_pass', pass) } catch {}
+  say('')
+  fill()
+  document.body.classList.remove('logged-out')
+  $('login').hidden = true
+  $('panel').hidden = false
+  setInterval(refresh, 3000)
+})
+$('togglePassBtn').onclick = () => {
+  const isPass = $('password0').type === 'password'
+  $('password0').type = isPass ? 'text' : 'password'
+  $('togglePassBtn').setAttribute('aria-label', isPass ? 'Hide password' : 'Show password')
+}
+$('enter').onclick = signIn
+$('password0').onkeydown = e => {
+  if (e.getModifierState) $('capsWarn').hidden = !e.getModifierState('CapsLock')
+  if (e.key === 'Enter') signIn()
+}
+$('password0').onkeyup = e => { if (e.getModifierState) $('capsWarn').hidden = !e.getModifierState('CapsLock') }
+let brandLogo = '', payQr = ''
+const showImg = (img, src) => { img.hidden = !src; if (src) img.src = src }
+const readImg = (file, cb) => {
+  if (!file) return
+  const r = new FileReader()
+  r.onload = () => { cb(r.result); markDirty() }
+  r.readAsDataURL(file)
+}
+$('brandLogoFile').onchange = () => readImg($('brandLogoFile').files[0], v => { brandLogo = v; showImg($('brandLogoPreview'), v) })
+$('payQrFile').onchange = () => readImg($('payQrFile').files[0], v => { payQr = v; showImg($('payQrPreview'), v) })
+$('brandLogoClear').onclick = () => { brandLogo = ''; $('brandLogoFile').value = ''; showImg($('brandLogoPreview'), ''); markDirty() }
+$('payQrClear').onclick = () => { payQr = ''; $('payQrFile').value = ''; showImg($('payQrPreview'), ''); markDirty() }
+$('brandAccent').oninput = () => { $('brandAccent').dataset.off = ''; markDirty() }
+$('brandAccentClear').onclick = () => { $('brandAccent').value = '#153CCB'; $('brandAccent').dataset.off = '1'; markDirty() }
+
+$('licActivate').onclick = () => busy($('licActivate'), async () => {
+  const r = await call('/license', { key: $('licKey').value })
+  const d = await r.json().catch(() => ({}))
+  if (!r.ok) return say(d.error || 'License activation failed')
+  say('License activated')
+  refresh()
+})
+
+try { if (sessionStorage.getItem('ps_admin_pass')) $('login').hidden = true } catch {}
+request('/api/setup/status').then(r => r.json()).then(async st => {
+  if (st.needed) { $('login').hidden = true; $('setup').hidden = false; return }
+  try {
+    const saved = sessionStorage.getItem('ps_admin_pass')
+    if (saved) {
+      pass = saved
+      if (await refresh()) {
+        fill()
+        document.body.classList.remove('logged-out')
+        $('login').hidden = true
+        $('panel').hidden = false
+        setInterval(refresh, 3000)
+      } else {
+        sessionStorage.removeItem('ps_admin_pass')
+        $('login').hidden = false
+      }
+    }
+  } catch {}
+}).catch(() => {})
+
+$('setupGo').onclick = () => busy($('setupGo'), async () => {
+  const pw = $('setupPass').value
+  if (pw !== $('setupPass2').value) return say('Passwords do not match')
+  const r = await request('/api/setup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shop: $('setupShop').value, password: pw, pin: $('setupPin').value }) })
+  if (!r.ok) { const d = await r.json().catch(() => ({})); return say(d.error || 'Setup failed') }
+  pass = pw
+  $('setup').hidden = true
+  if (await refresh()) {
+    fill()
+    document.body.classList.remove('logged-out')
+    $('panel').hidden = false
+    setInterval(refresh, 3000)
+  }
+})
+
+$('tabSalesOverview').onclick = () => {
+  $('tabSalesOverview').ariaPressed = 'true'; $('tabSalesHistory').ariaPressed = 'false'
+  $('salesOverviewPane').hidden = false; $('salesHistoryPane').hidden = true
+}
+$('tabSalesHistory').onclick = () => {
+  $('tabSalesOverview').ariaPressed = 'false'; $('tabSalesHistory').ariaPressed = 'true'
+  $('salesOverviewPane').hidden = true; $('salesHistoryPane').hidden = false
+}
+document.querySelectorAll('#settingsTabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#settingsTabs button').forEach(x => x.ariaPressed = String(x === b))
+  document.querySelectorAll('.settings-pane').forEach(p => p.hidden = p.dataset.sp !== b.dataset.st)
+})
+$('closeTxDrawer').onclick = $('txDrawerBackdrop').onclick = closeTx
+$('from').onchange = $('to').onchange = list
+const setRange = daysBack => {
+  const to = new Date(), from = new Date()
+  if (daysBack === 'month') from.setDate(1)
+  else from.setDate(to.getDate() - daysBack)
+  $('from').value = from.toLocaleDateString('en-CA')
+  $('to').value = to.toLocaleDateString('en-CA')
+  list()
+}
+$('presetToday').onclick = () => setRange(0)
+$('preset7d').onclick = () => setRange(6)
+$('presetMonth').onclick = () => setRange('month')
+$('fileSearch').oninput = $('fileStatus').onchange = $('fileSort').onchange = renderFiles
+for (const type of ['xlsx', 'csv']) $(type).onclick = () => download(`/report?type=${type}&from=${$('from').value}&to=${$('to').value}`, 'sales.' + type)
+$('share').onchange = async () => {
+  if (!$('share').files[0]) return
+  const body = new FormData()
+  body.append('file', $('share').files[0])
+  const r = await call('/share', body)
+  say(r.ok ? 'File uploaded and ready to share' : 'Upload failed')
+  refresh()
+}
+$('save').onclick = async () => {
+  if (profileRows.some(p => !p.name.trim() || Number(p.bw) < 0 || Number(p.color) < 0)) return say('Please enter valid profile names and non-negative prices')
+  if (serviceRows.some(s => !s.name.trim() || Number(s.price) < 0)) return say('Please enter valid service names and non-negative prices')
+  const profiles = profileRows.map(p => {
+    const base = `${p.name.trim()} | ${p.printer} | ${Number(p.bw)} | ${Number(p.color)}`
+    return (p.sizePrices && Object.keys(p.sizePrices).length) ? `${base} | ${JSON.stringify(p.sizePrices)}` : base
+  }).join('\n')
+  const services = serviceRows.map(s => `${s.name.trim()} | ${Number(s.price)}`).join('\n')
+  const s = Object.fromEntries(['shop', 'pin', 'password'].map(k => [k, $(k).value]))
+  const r = await call('/settings', { ...s, profiles, services, auto: $('auto').checked, online: $('online').checked, startup: $('startup')?.checked, payNote: $('payNote').value, payQr, brandLogo, brandAccent: $('brandAccent').dataset.off ? '' : $('brandAccent').value })
+  if (r.ok) {
+    if (/^[\x21-\x7e]{6,}$/.test(s.password)) pass = s.password
+    markDirty(false)
+    await refresh()
+  }
+  say(r.ok ? 'Settings saved' : 'Settings not saved')
+}
+$('backup').onclick = () => download('/backup', 'backup.json')
+$('restore').onchange = async () => {
+  if (!$('restore').files[0]) return
+  const r = await call('/restore', await $('restore').files[0].text())
+  if (r.ok) { await refresh(); fill() }
+  say(r.ok ? 'Backup restored' : 'That is not a valid backup')
+}
+$('clear').onclick = async () => {
+  if (!sure) { sure = true; $('clear').textContent = 'Press again to delete everything'; return }
+  await call('/clear', {})
+  sure = false
+  $('clear').textContent = 'Clear history and files'
+  refresh()
+}
+</script>
+</body>
+</html>

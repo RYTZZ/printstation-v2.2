@@ -1,0 +1,523 @@
+const express = require('express'), multer = require('multer'), QRCode = require('qrcode'), writeXlsx = require('write-excel-file/node')
+const { PDFDocument } = require('pdf-lib'), printer = require('pdf-to-printer')
+const { execFile, spawn } = require('child_process')
+const crypto = require('crypto'), os = require('os'), fs = require('fs'), path = require('path')
+const license = require('./license')
+
+const PORT = process.env.PORT || 3000
+const DATA_DIR = process.env.PRINTSTATION_DATA_DIR || path.join(__dirname, 'data')
+const FILES = path.join(DATA_DIR, 'files'), DB = path.join(DATA_DIR, 'db.json')
+fs.mkdirSync(FILES, { recursive: true })
+const LOG = path.join(DATA_DIR, 'printstation.log')
+const writeLog = (...a) => {
+  try {
+    if (fs.existsSync(LOG) && fs.statSync(LOG).size > 2000000) fs.renameSync(LOG, LOG + '.old')
+    fs.appendFileSync(LOG, new Date().toISOString() + ' ' + a.map(String).join(' ') + '\n')
+  } catch {}
+}
+for (const k of ['log', 'error']) { const orig = console[k].bind(console); console[k] = (...a) => { orig(...a); writeLog(k.toUpperCase(), ...a) } }
+process.on('uncaughtException', e => console.error('Uncaught exception:', e.stack || e))
+process.on('unhandledRejection', e => console.error('Unhandled rejection:', (e && e.stack) || e))
+const old = fs.existsSync(DB) ? JSON.parse(fs.readFileSync(DB)) : {}
+const db = {
+  settings: { shop: 'PrintStation', pin: '', auto: false, online: false, profiles: 'Plain paper | | 3 | 10\nGlossy photo, best quality | | 20 | 30\nMatte photo | | 15 | 25\nPremium photo | | 25 | 40', services: 'Lamination | 20', ...old.settings },
+  jobs: old.jobs || [], inbox: old.inbox || [], shared: old.shared || [], cleanupLogs: old.cleanupLogs || [],
+  license: old.license || { trialStart: new Date().toISOString(), key: '', lastSeen: new Date().toISOString() }
+}
+const hashPw = (pw, salt = crypto.randomBytes(16).toString('hex')) => salt + ':' + crypto.scryptSync(String(pw), salt, 32).toString('hex')
+const checkPw = (pw, stored) => {
+  if (!stored || typeof pw !== 'string' || !pw) return false
+  const [salt, hash] = stored.split(':')
+  const a = Buffer.from(hash || '', 'hex'), b = crypto.scryptSync(pw, salt || '', 32)
+  return a.length === b.length && crypto.timingSafeEqual(a, b)
+}
+if (db.settings.password) { db.settings.passwordHash = hashPw(db.settings.password); db.settings.setupDone = true }
+delete db.settings.password
+const publicSettings = () => { const { passwordHash, setupDone, ...rest } = db.settings; return rest }
+const save = () => { fs.writeFileSync(DB + '.tmp', JSON.stringify(db, null, 2)); fs.renameSync(DB + '.tmp', DB) }
+save()
+const rows = text => text.split('\n').map(l => l.split('|').map(s => s.trim())).filter(r => r[0])
+const profiles = () => rows(db.settings.profiles).map(([name, device, bw, color, sp]) => {
+  let sizePrices = null
+  if (sp) { try { sizePrices = JSON.parse(sp) } catch {} }
+  return { name, device, bw: Number(bw) || 0, color: Number(color) || 0, sizePrices }
+})
+const services = () => rows(db.settings.services).map(([name, price]) => ({ name, price: Number(price) || 0 }))
+const utf = s => Buffer.from(s, 'latin1').toString('utf8')
+const where = f => path.join(FILES, path.basename(f))
+const PAPERS = ['A4', 'A5', 'A6', 'Letter', 'Legal', '4R', '5R', 'Custom']
+let tunnel = '', child, note = 'Off', queue = Promise.resolve()
+db.jobs.forEach(j => { if (j.status === 'printing') j.status = 'failed' })
+const fails = new Map()
+const who = req => req.get('cf-connecting-ip') || req.ip
+const blocked = req => { const f = fails.get(who(req)); return f && f.n >= 10 && Date.now() - f.t < 60000 }
+const miss = req => { const f = fails.get(who(req)); fails.set(who(req), f && Date.now() - f.t < 60000 ? { n: f.n + 1, t: f.t } : { n: 1, t: Date.now() }) }
+const findCloudflared = () => {
+  const e = process.env, name = 'cloudflared.exe'
+  const winget = path.join(e.LOCALAPPDATA || '', 'Microsoft', 'WinGet')
+  let packages = []
+  try { packages = fs.readdirSync(path.join(winget, 'Packages')).filter(d => d.startsWith('Cloudflare.cloudflared')).map(d => path.join(winget, 'Packages', d)) } catch {}
+  const dirs = [__dirname, ...(e.PATH || '').split(path.delimiter), path.join(e['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'cloudflared'), path.join(e.ProgramFiles || 'C:\\Program Files', 'cloudflared'), path.join(winget, 'Links'), ...packages]
+  return e.CLOUDFLARED || dirs.filter(Boolean).flatMap(d => [path.join(d, name), path.join(d, 'cloudflared-windows-amd64.exe')]).find(f => fs.existsSync(f)) || 'cloudflared'
+}
+const tunnelSync = () => {
+  if (!db.settings.online) { child?.kill(); child = null; tunnel = ''; note = 'Off'; return }
+  if (child) return
+  const bin = findCloudflared()
+  console.log('Starting tunnel with ' + bin)
+  const proc = child = spawn(bin, ['tunnel', '--url', `http://127.0.0.1:${PORT}`])
+  let log = ''
+  note = 'Connecting…'
+  proc.on('error', () => { if (child === proc) { child = null; note = 'cloudflared was not found. Phones on mobile data cannot connect.'; setTimeout(tunnelSync, 15000) } })
+  proc.stderr.on('data', d => {
+    log = (log + d).slice(-4000)
+    const found = log.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/)
+    if (child !== proc) return
+    if (found && found[0] !== tunnel) { tunnel = found[0]; console.log('Public address: ' + tunnel) }
+    const text = String(d)
+    if (/Registered tunnel connection/.test(text)) note = 'Online'
+    else if (/Lost connection|Connection terminated|Unable to establish|Failed to dial/i.test(text)) note = 'Disconnected. Reconnecting…'
+  })
+  proc.on('exit', () => {
+    if (child !== proc) return
+    child = null
+    tunnel = ''
+    note = 'Internet connection lost. Retrying…'
+    setTimeout(tunnelSync, 10000)
+  })
+}
+process.on('exit', () => child?.kill())
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit())
+
+const app = express()
+app.use(express.json({ limit: '5mb' }))
+app.use(express.static(path.join(__dirname, 'public')))
+const upload = multer({ dest: FILES, limits: { fileSize: 25 * 1024 * 1024 } })
+const sid = req => { const s = String(req.get('x-session') || ''); return /^[a-f0-9]{32}$/.test(s) ? s : '' }
+const needLicense = (req, res, next) => license.status(db.license).state === 'expired' ? res.status(402).json({ error: 'This print station is not activated. Please ask the shop staff.' }) : next()
+const MAGIC = { '.pdf': [[0x25, 0x50, 0x44, 0x46]], '.jpg': [[0xFF, 0xD8, 0xFF]], '.jpeg': [[0xFF, 0xD8, 0xFF]], '.png': [[0x89, 0x50, 0x4E, 0x47]], '.docx': [[0x50, 0x4B, 0x03, 0x04]], '.doc': [[0xD0, 0xCF, 0x11, 0xE0]] }
+const sniff = (file, ext) => {
+  const sigs = MAGIC[ext]
+  if (!sigs) return false
+  const fd = fs.openSync(file, 'r'), b = Buffer.alloc(4)
+  try { fs.readSync(fd, b, 0, 4, 0) } finally { fs.closeSync(fd) }
+  return sigs.some(s => s.every((v, i) => b[i] === v))
+}
+const BLOCKED_EXT = ['.exe', '.bat', '.cmd', '.com', '.msi', '.ps1', '.vbs', '.js', '.jar', '.scr', '.lnk', '.dll']
+const SOFFICE_PATHS = [process.env.SOFFICE, 'C:\\Program Files\\LibreOffice\\program\\soffice.exe', 'C:\\Program Files (x86)\\LibreOffice\\program\\soffice.exe'].filter(Boolean)
+const findSoffice = () => SOFFICE_PATHS.find(p => fs.existsSync(p))
+const sofficePath = () => { const p = findSoffice(); if (!p) throw new Error('word'); return p }
+const pin = (req, res, next) => {
+  if (!db.settings.pin) return next()
+  if (blocked(req)) return res.status(429).json({ error: 'Too many wrong tries. Wait one minute.' })
+  if (req.get('x-pin') === db.settings.pin) return next()
+  miss(req)
+  res.status(401).json({ error: 'Enter the correct shop password.' })
+}
+app.get('/api/health', (req, res) => res.json({ ok: true }))
+
+app.get('/api/info', (req, res) => res.json({ shop: db.settings.shop, locked: !!db.settings.pin, profiles: profiles(), services: services(), brand: { logo: db.settings.brandLogo || '', accent: db.settings.brandAccent || '' }, pay: (db.settings.payNote || db.settings.payQr) ? { note: db.settings.payNote || '', qr: db.settings.payQr || '' } : null, word: !!findSoffice(), licensed: license.status(db.license).state !== 'expired' }))
+
+const toPdf = async (file, ext, w, h) => {
+  const out = file + '.pdf'
+  if (ext === '.pdf') fs.renameSync(file, out)
+  else if (['.jpg', '.jpeg', '.png'].includes(ext)) {
+    const doc = await PDFDocument.create(), bytes = fs.readFileSync(file)
+    const img = ext === '.png' ? await doc.embedPng(bytes) : await doc.embedJpg(bytes)
+    const size = [w, h].map(v => Math.min(1000, Math.max(50, Number(v) || 210)) * 72 / 25.4)
+    doc.addPage(size).drawImage(img, { x: 0, y: 0, width: size[0], height: size[1] })
+    fs.writeFileSync(out, await doc.save())
+    fs.unlinkSync(file)
+  } else if (['.doc', '.docx'].includes(ext)) {
+    await new Promise((ok, no) => execFile(sofficePath(), ['--headless', '--convert-to', 'pdf', '--outdir', FILES, file], { timeout: 60000 }, e => e ? no(e) : ok()))
+    fs.unlinkSync(file)
+  } else throw new Error('type')
+  return out
+}
+
+app.post('/api/upload', needLicense, pin, upload.single('file'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Choose a file first.' })
+  const name = utf(req.file.originalname), ext = path.extname(name).toLowerCase()
+  if (!sniff(req.file.path, ext)) {
+    fs.rmSync(req.file.path, { force: true })
+    return res.status(400).json({ error: 'This file is not a valid PDF, Word document, JPG or PNG.' })
+  }
+  try {
+    const out = await toPdf(req.file.path, ext, req.body.w, req.body.h)
+    const pages = (await PDFDocument.load(fs.readFileSync(out))).getPageCount()
+    const job = { id: crypto.randomUUID(), name, file: path.basename(out), pages, status: 'draft', date: new Date().toISOString() }
+    db.jobs.push(job)
+    save()
+    res.json({ id: job.id, pages })
+  } catch (e) {
+    fs.rmSync(req.file.path, { force: true })
+    res.status(400).json({ error: e.message === 'word' ? 'Word files need LibreOffice on the shop computer. Please upload a PDF instead.' : 'This file cannot be read.' })
+  }
+})
+
+const pagesOf = (range, total) => {
+  const set = new Set()
+  if (!range) for (let i = 1; i <= total; i++) set.add(i)
+  else for (const part of range.split(',')) { const m = part.match(/^(\d+)(?:-(\d+))?$/); for (let i = +m[1]; i <= +(m[2] || m[1]); i++) set.add(i) }
+  return [...set].sort((a, b) => a - b)
+}
+
+const imposeNup = async (file, range, total, n) => {
+  const src = await PDFDocument.load(fs.readFileSync(where(file)))
+  const idx = pagesOf(range, total).map(p => p - 1)
+  const out = await PDFDocument.create()
+  const [cols, rows] = { 2: [1, 2], 4: [2, 2], 6: [2, 3], 9: [3, 3] }[n]
+  const first = src.getPage(idx[0]), W = first.getWidth(), H = first.getHeight(), cw = W / cols, ch = H / rows, m = 6
+  const embedded = []
+  for (const i of idx) embedded.push(src.getPage(i).node.Contents() ? (await out.embedPdf(src, [i]))[0] : null)
+  for (let i = 0; i < embedded.length; i += n) {
+    const sheet = out.addPage([W, H])
+    embedded.slice(i, i + n).forEach((pg, k) => {
+      if (!pg) return
+      const s = Math.min((cw - 2 * m) / pg.width, (ch - 2 * m) / pg.height), w = pg.width * s, h = pg.height * s
+      sheet.drawPage(pg, { x: (k % cols) * cw + (cw - w) / 2, y: H - (Math.floor(k / cols) + 1) * ch + (ch - h) / 2, width: w, height: h })
+    })
+  }
+  const name = crypto.randomUUID() + '.pdf'
+  fs.writeFileSync(where(name), await out.save())
+  return { name, sheets: out.getPageCount() }
+}
+
+const count = (range, total) => {
+  if (!range) return total
+  const set = new Set()
+  for (const part of range.split(',')) {
+    const m = part.match(/^(\d+)(?:-(\d+))?$/)
+    if (!m) return 0
+    const a = +m[1], b = +(m[2] || a)
+    if (a < 1 || b > total || a > b) return 0
+    for (let i = a; i <= b; i++) set.add(i)
+  }
+  return set.size
+}
+
+const print = async job => {
+  try {
+    const options = { copies: job.copies, monochrome: !job.color, scale: 'fit' }
+    if (job.paper !== 'Custom') options.paperSize = job.paper
+    if (job.range) options.pages = job.range
+    if (job.device) options.printer = job.device
+    await printer.print(where(job.file), options)
+    job.status = 'done'
+  } catch {
+    job.status = 'failed'
+  }
+  save()
+}
+
+const run = job => {
+  job.status = 'printing'
+  save()
+  queue = queue.then(() => print(job)).catch(console.error)
+}
+
+app.post('/api/jobs/:id', needLicense, pin, async (req, res) => {
+  const sent = db.jobs.find(j => j.id === req.params.id && j.status !== 'draft')
+  if (sent) return res.json({ price: sent.price })
+  const job = db.jobs.find(j => j.id === req.params.id && j.status === 'draft')
+  const b = req.body, profile = profiles()[b.profile]
+  const range = String(b.range || '').replace(/\s/g, ''), copies = Number(b.copies)
+  const selected = job && count(range, job.pages)
+  if (!selected || !profile || !Number.isInteger(copies) || copies < 1 || copies > 50 || !PAPERS.includes(b.paper)) return res.status(400).json({ error: 'Check the pages and copies.' })
+  const extras = services().filter(s => [].concat(b.extras).includes(s.name))
+  const color = b.color === true
+  const nup = [2, 4, 6, 9].includes(Number(b.nup)) ? Number(b.nup) : 1
+  let sheets = selected, finalRange = range
+  if (nup > 1) {
+    job.status = 'processing'
+    try {
+      const r = await imposeNup(job.file, range, job.pages, nup)
+      fs.rmSync(where(job.file), { force: true })
+      job.file = r.name
+      job.srcPages = job.pages
+      job.pages = sheets = r.sheets
+      finalRange = ''
+    } catch (e) {
+      console.error('N-up failed: ' + (e.stack || e))
+      job.status = 'draft'
+      return res.status(400).json({ error: 'Could not arrange the pages on shared sheets.' })
+    }
+  }
+  const receipt = job.receipt || ('PS-' + new Date().getFullYear() + '-' + String(db.jobs.filter(j => j.status !== 'draft' && j.status !== 'processing').length + 1).padStart(6, '0'))
+  const sp = profile.sizePrices?.[b.paper]
+  const unitPrice = sp ? (color ? Number(sp.color) : Number(sp.bw)) : (color ? profile.color : profile.bw)
+  Object.assign(job, { range: finalRange, copies, color, nup, paper: b.paper, type: profile.name, device: profile.device, extras: extras.map(s => s.name), price: sheets * copies * unitPrice + extras.reduce((t, s) => t + s.price, 0), status: 'pending', receipt, sessionId: sid(req), paid: false })
+  save()
+  if (db.settings.auto) run(job)
+  res.json({ price: job.price, receipt: job.receipt, id: job.id })
+})
+
+app.get('/api/jobs/:id', (req, res) => {
+  const job = db.jobs.find(j => j.id === req.params.id)
+  if (!job) return res.sendStatus(404)
+  const active = db.jobs.filter(j => ['pending', 'printing'].includes(j.status))
+  const pos = active.findIndex(j => j.id === job.id)
+  res.json({ status: job.status, receipt: job.receipt, position: pos >= 0 ? pos + 1 : 0, price: job.price, name: job.name, pages: job.pages, range: job.range, copies: job.copies, paper: job.paper, type: job.type, color: job.color, extras: job.extras || [], nup: job.nup || 1, paid: !!job.paid, payRef: job.payRef || '', date: job.date })
+})
+
+app.get('/api/orders', (req, res) => {
+  const mine = sid(req)
+  if (!mine) return res.json([])
+  const list = db.jobs.filter(j => j.sessionId === mine && j.status !== 'draft').slice(0, 30).map(j => ({
+    id: j.id, receipt: j.receipt, name: j.name, date: j.date, pages: j.pages, range: j.range, copies: j.copies, color: j.color, paper: j.paper, type: j.type, price: j.price, status: j.status,
+    hasFile: !!(j.file && fs.existsSync(where(j.file)))
+  }))
+  res.json(list)
+})
+
+app.post('/api/send', needLicense, pin, upload.single('file'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Choose a file first.' })
+  if (BLOCKED_EXT.includes(path.extname(utf(req.file.originalname)).toLowerCase())) {
+    fs.rmSync(req.file.path, { force: true })
+    return res.status(400).json({ error: 'This type of file cannot be transferred.' })
+  }
+  db.inbox.push({ id: crypto.randomUUID(), name: utf(req.file.originalname), file: req.file.filename, date: new Date().toISOString() })
+  save()
+  res.json({})
+})
+
+app.get('/api/receive/:code', (req, res) => {
+  if (blocked(req)) return res.status(429).send('Too many wrong tries. Wait one minute.')
+  const item = db.shared.find(s => s.code === req.params.code)
+  item ? res.download(where(item.file), item.name) : (miss(req), res.status(404).send('Code not found'))
+})
+
+app.get('/api/setup/status', (req, res) => res.json({ needed: !db.settings.setupDone }))
+
+app.post('/api/setup', (req, res) => {
+  const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.ip)
+  if (db.settings.setupDone || req.get('cf-connecting-ip') || !local) return res.sendStatus(403)
+  const { password, shop, pin } = req.body || {}
+  if (!/^[\x21-\x7e]{6,}$/.test(password || '')) return res.status(400).json({ error: 'The password needs 6 or more characters with no spaces.' })
+  db.settings.passwordHash = hashPw(password)
+  db.settings.setupDone = true
+  if (typeof shop === 'string' && shop.trim()) db.settings.shop = shop.trim().slice(0, 80)
+  if (typeof pin === 'string') db.settings.pin = pin.slice(0, 40)
+  save()
+  res.sendStatus(204)
+})
+
+app.post('/api/jobs/:id/payment', (req, res) => {
+  const mine = sid(req)
+  const job = db.jobs.find(j => j.id === req.params.id && j.status !== 'draft')
+  if (!job || !mine || job.sessionId !== mine) return res.sendStatus(404)
+  const ref = String(req.body?.ref || '').trim().slice(0, 60)
+  if (!ref) return res.status(400).json({ error: 'Enter your payment reference number.' })
+  job.payRef = ref
+  job.payMethod = String(req.body?.method || '').trim().slice(0, 30)
+  save()
+  res.sendStatus(204)
+})
+
+const admin = express.Router()
+admin.use((req, res, next) => {
+  if (req.get('cf-connecting-ip')) return res.sendStatus(403)
+  if (blocked(req)) return res.sendStatus(429)
+  if (checkPw(req.get('x-password'), db.settings.passwordHash)) return next()
+  miss(req)
+  res.sendStatus(401)
+})
+
+const getPrinters = async () => {
+  try {
+    const list = await printer.getPrinters().then(l => l.map(p => p.name).filter(Boolean))
+    if (list.length) return list
+  } catch {}
+  return new Promise(resolve => {
+    execFile('powershell', ['-NoProfile', '-Command', 'Get-Printer | Select-Object -ExpandProperty Name'], { timeout: 5000 }, (err, out) => {
+      if (err || !out) return resolve([])
+      resolve(out.split(/\r?\n/).map(s => s.trim()).filter(Boolean))
+    })
+  })
+}
+
+admin.get('/state', async (req, res) => {
+  const ip = Object.values(os.networkInterfaces()).flat().find(n => n.family === 'IPv4' && !n.internal)?.address || 'localhost'
+  const status = process.env.PUBLIC_URL ? 'Online' : note
+  const link = async url => url ? { url, qr: await QRCode.toDataURL(url, { width: 800, margin: 4 }) } : null
+  const local = await link(`http://${ip}:${PORT}`)
+  const open = await link(process.env.PUBLIC_URL || (status === 'Online' ? tunnel : ''))
+  const printers = await getPrinters()
+  res.json({ local, public: open, note: status, ip, port: PORT, startup: global.getPrintstationStartup ? global.getPrintstationStartup() : false, printers, word: !!findSoffice(), cloudflared: findCloudflared() !== 'cloudflared', license: license.status(db.license), settings: { ...publicSettings(), mode: db.settings.mode || 'auto' }, jobs: db.jobs.filter(j => j.status !== 'draft').reverse(), inbox: [...db.inbox].reverse(), shared: db.shared })
+})
+
+admin.post('/pay/:id', (req, res) => {
+  const job = db.jobs.find(j => j.id === req.params.id && j.status !== 'draft')
+  if (!job) return res.sendStatus(404)
+  job.paid = !!req.body?.paid
+  job.paidAt = job.paid ? new Date().toISOString() : ''
+  save()
+  res.sendStatus(204)
+})
+
+admin.get('/license', (req, res) => res.json(license.status(db.license)))
+
+admin.post('/license', (req, res) => {
+  const key = String(req.body?.key || '').trim()
+  const r = license.verify(key)
+  if (!r.ok) return res.status(400).json({ error: r.reason })
+  db.license.key = key
+  save()
+  res.json(license.status(db.license))
+})
+
+admin.post('/tunnel/reconnect', (req, res) => {
+  child?.kill()
+  child = null
+  tunnel = ''
+  tunnelSync()
+  res.json({ ok: true })
+})
+
+admin.post('/settings', (req, res) => {
+  const b = req.body
+  for (const k of ['shop', 'pin', 'profiles', 'services', 'mode']) if (typeof b[k] === 'string') db.settings[k] = b[k]
+  if (typeof b.payNote === 'string') db.settings.payNote = b.payNote.slice(0, 300)
+  for (const [k, max] of [['payQr', 900000], ['brandLogo', 400000]]) if (typeof b[k] === 'string' && (b[k] === '' || (b[k].startsWith('data:image/') && b[k].length < max))) db.settings[k] = b[k]
+  if (typeof b.brandAccent === 'string' && (b.brandAccent === '' || /^#[0-9a-f]{6}$/i.test(b.brandAccent))) db.settings.brandAccent = b.brandAccent
+  db.settings.auto = !!b.auto
+  if (b.startup !== undefined && global.setPrintstationStartup) global.setPrintstationStartup(!!b.startup)
+  db.settings.online = !!b.online
+  if (/^[\x21-\x7e]{6,}$/.test(b.password || '')) db.settings.passwordHash = hashPw(b.password)
+  save()
+  tunnelSync()
+  res.sendStatus(204)
+})
+
+admin.post('/jobs/:id/:action', (req, res) => {
+  const job = db.jobs.find(j => j.id === req.params.id && ['pending', 'failed'].includes(j.status))
+  if (!job) return res.sendStatus(404)
+  if (req.params.action === 'print') run(job)
+  else job.status = 'rejected'
+  save()
+  res.sendStatus(204)
+})
+
+admin.post('/share', upload.single('file'), (req, res) => {
+  if (!req.file) return res.sendStatus(400)
+  db.shared.push({ code: String(crypto.randomInt(100000, 1000000)), name: utf(req.file.originalname), file: req.file.filename })
+  save()
+  res.sendStatus(204)
+})
+
+admin.get('/file/:id', (req, res) => {
+  const item = db.inbox.find(i => i.id === req.params.id)
+  item ? res.download(where(item.file), item.name) : res.sendStatus(404)
+})
+
+admin.get('/report', async (req, res) => {
+  const day = d => new Date(d).toLocaleDateString('en-CA')
+  const safe = v => /^[=+\-@]/.test(v) ? "'" + v : String(v ?? '')
+  const table = [['Receipt', 'Date', 'File', 'Paper', 'Type', 'Copies', 'Price', 'Status', 'Payment', 'Reference'], ...db.jobs
+    .filter(j => j.status !== 'draft' && (!req.query.from || day(j.date) >= req.query.from) && (!req.query.to || day(j.date) <= req.query.to))
+    .map(j => [j.receipt || '', new Date(j.date).toLocaleString(), safe(j.name), j.paper, j.type, j.copies, j.price, j.status, j.paid ? 'Paid' : j.payRef ? 'Reference submitted' : 'Unpaid', safe(j.payRef || '')])]
+  if (req.query.type === 'csv') return res.attachment('sales.csv').send('\ufeff' + table.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join()).join('\r\n'))
+  const data = table.map(r => r.map(v => ({ value: v ?? '', type: typeof v === 'number' ? Number : String })))
+  res.attachment('sales.xlsx').send(await writeXlsx(data).toBuffer())
+})
+
+admin.get('/backup', (req, res) => { const { passwordHash, setupDone, ...s } = db.settings; res.attachment('backup.json').send(JSON.stringify({ ...db, settings: s, license: undefined })) })
+
+admin.post('/restore', (req, res) => {
+  const { settings, jobs, inbox, shared } = req.body
+  if (!settings || typeof settings.profiles !== 'string' || typeof settings.services !== 'string' || ![jobs, inbox, shared].every(Array.isArray)) return res.sendStatus(400)
+  const { password, passwordHash, setupDone, ...safeSettings } = settings
+  Object.assign(db, { settings: { ...db.settings, ...safeSettings }, jobs, inbox, shared })
+  save()
+  res.sendStatus(204)
+})
+
+admin.post('/clear', (req, res) => {
+  for (const f of fs.readdirSync(FILES)) fs.rmSync(where(f), { force: true })
+  db.jobs = []
+  db.inbox = []
+  db.shared = []
+  save()
+  res.sendStatus(204)
+})
+
+const storageStats = () => {
+  const files = fs.existsSync(FILES) ? fs.readdirSync(FILES) : []
+  const totalBytes = files.reduce((t, f) => { try { return t + fs.statSync(where(f)).size } catch { return t } }, 0)
+  return { totalFiles: files.length, totalBytes, retentionDays: Number(db.settings.retentionDays ?? 7), logs: db.cleanupLogs || [] }
+}
+
+const runCleanup = () => {
+  const days = Number(db.settings.retentionDays ?? 7)
+  if (!days || days <= 0) return { removedFiles: 0, freedBytes: 0 }
+  const cutoff = Date.now() - days * 86400000
+  let removedFiles = 0, freedBytes = 0
+  for (const j of db.jobs) {
+    if (['done', 'failed', 'rejected'].includes(j.status) && j.file && new Date(j.date).getTime() < cutoff) {
+      const p = where(j.file)
+      if (fs.existsSync(p)) { try { freedBytes += fs.statSync(p).size; fs.unlinkSync(p); removedFiles++ } catch {} }
+      j.file = ''
+    }
+  }
+  db.inbox = db.inbox.filter(i => {
+    if (new Date(i.date).getTime() < cutoff) {
+      const p = where(i.file)
+      if (fs.existsSync(p)) { try { freedBytes += fs.statSync(p).size; fs.unlinkSync(p); removedFiles++ } catch {} }
+      return false
+    }
+    return true
+  })
+  db.cleanupLogs = [{ date: new Date().toISOString(), removedFiles, freedBytes }, ...(db.cleanupLogs || [])].slice(0, 20)
+  save()
+  return { removedFiles, freedBytes }
+}
+
+admin.get('/storage', (req, res) => res.json(storageStats()))
+admin.post('/cleanup', (req, res) => {
+  if (req.body?.retentionDays !== undefined) { db.settings.retentionDays = Number(req.body.retentionDays); save() }
+  const result = runCleanup()
+  res.json({ ...result, ...storageStats() })
+})
+setInterval(runCleanup, 6 * 3600000)
+
+const backupNow = () => {
+  try {
+    const dir = path.join(DATA_DIR, 'backups'), file = path.join(dir, 'db-' + new Date().toLocaleDateString('en-CA') + '.json')
+    fs.mkdirSync(dir, { recursive: true })
+    if (!fs.existsSync(file)) {
+      const { passwordHash, setupDone, ...s } = db.settings
+      fs.writeFileSync(file, JSON.stringify({ ...db, settings: s, license: undefined }))
+    }
+    for (const f of fs.readdirSync(dir).filter(f => /^db-.*[.]json$/.test(f)).sort().slice(0, -14)) fs.rmSync(path.join(dir, f), { force: true })
+  } catch (e) { console.error('Automatic backup failed: ' + e.message) }
+}
+backupNow()
+setInterval(backupNow, 6 * 3600000)
+setInterval(() => { if (license.status(db.license).state !== 'expired') { db.license.lastSeen = new Date().toISOString(); save() } }, 3600000)
+
+app.post('/api/reprint/:id', needLicense, pin, (req, res) => {
+  const mine = sid(req)
+  const old = mine && db.jobs.find(j => j.id === req.params.id && j.sessionId === mine)
+  if (!old) return res.status(404).json({ error: 'Order not found.' })
+  if (!old.file || !fs.existsSync(where(old.file))) return res.status(410).json({ error: 'Original file has expired or been removed.' })
+  const id = crypto.randomUUID()
+  const ext = path.extname(old.file)
+  const newFile = id + ext
+  fs.copyFileSync(where(old.file), where(newFile))
+  const receipt = 'PS-' + new Date().getFullYear() + '-' + String(db.jobs.filter(j => j.status !== 'draft').length + 1).padStart(6, '0')
+  const job = { ...old, id, file: newFile, receipt, date: new Date().toISOString(), status: 'pending', paid: false, payRef: '', payMethod: '', paidAt: '' }
+  db.jobs.unshift(job)
+  save()
+  if (db.settings.auto) run(job)
+  res.json({ id: job.id, receipt: job.receipt, price: job.price })
+})
+
+app.use('/api/admin', admin)
+app.use((err, req, res, next) => {
+  console.error(err.message)
+  res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 500).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'The file is larger than 25 MB.' : 'The shop computer had a problem. Try again.' })
+})
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`PrintStation is running. Admin page: http://localhost:${PORT}/admin.html`)
+  tunnelSync()
+}).on('error', e => { console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is already in use.` : e.message); process.exit(1) })
