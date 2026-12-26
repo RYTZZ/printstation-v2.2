@@ -41,4 +41,31 @@ const status = lic => {
   return { state: 'expired', machine, reason: reason || (tampered ? 'The system clock appears to have been set back.' : 'The free trial has ended.') }
 }
 
-module.exports = { verify, status, machineId, b64, TRIAL_DAYS }
+const getDueNotification = (lic, dismissed = []) => {
+  const st = status(lic)
+  const done = new Set(dismissed)
+  const pick = (id, title, msg, level, cta) => done.has(id) ? null : { id, title, msg, level, cta, state: st.state, daysLeft: st.daysLeft, expires: st.expires || null, plan: st.plan || 'Free Trial' }
+  if (st.state === 'trial') {
+    const day = TRIAL_DAYS - st.daysLeft + 1
+    const base = 'trial-' + (lic.trialStart || '').slice(0, 10)
+    if (day >= 14) return pick(`${base}-d14`, 'Final Trial Day', 'This is your final day of the PrintStation free trial. Subscribe today to avoid service interruption.', 'warn', 'Subscribe Now')
+    if (day === 13) return pick(`${base}-d13`, '1 Day Remaining', 'Your PrintStation free trial expires tomorrow. Choose your subscription to keep your printing operations running.', 'warn', 'Subscribe Now')
+    if (day >= 11) return pick(`${base}-d11`, '3 Days Remaining', 'Your PrintStation free trial will expire in 3 days. Subscribe to continue using the full system without interruption.', 'warn', 'View Subscription')
+    if (day >= 7) return pick(`${base}-d7`, 'Your Trial Is in Progress', "You're halfway through your 14-day PrintStation trial. Explore the features and make the most of your remaining trial period.", 'info', 'Continue Exploring')
+  } else if (st.state === 'expired') {
+    const base = 'exp-' + (lic.trialStart || '').slice(0, 10)
+    return pick(base, 'Trial Expired', 'Your 14-day free trial has ended. Subscribe to PrintStation to restore access to the full system.', 'danger', 'View Subscription Options')
+  } else if (st.state === 'licensed' && st.expires) {
+    const left = Math.ceil((new Date(st.expires).getTime() - Date.now()) / 86400000)
+    const base = 'paid-' + st.expires.slice(0, 10)
+    if (left <= 0) return pick(`${base}-0`, 'Subscription Expired', 'Your PrintStation subscription has expired. Renew to continue uninterrupted service.', 'danger', 'Renew Subscription')
+    if (left === 1) return pick(`${base}-1`, 'Subscription Expires Tomorrow', 'Your PrintStation subscription expires tomorrow. Renew now to avoid interruption.', 'warn', 'Renew Subscription')
+    if (left <= 3) return pick(`${base}-3`, '3 Days Remaining', 'Your PrintStation subscription expires in 3 days.', 'warn', 'Renew Subscription')
+    if (left <= 7) return pick(`${base}-7`, '7 Days Remaining', 'Your PrintStation subscription expires in 7 days.', 'warn', 'Renew Subscription')
+    if (left <= 14) return pick(`${base}-14`, '14 Days Remaining', 'Your PrintStation subscription expires in 14 days.', 'info', 'Renew Subscription')
+    if (left <= 30) return pick(`${base}-30`, 'Your Subscription Is Almost Ending', 'Your PrintStation subscription expires within 30 days.', 'info', 'Renew Subscription')
+  }
+  return null
+}
+
+module.exports = { verify, status, getDueNotification, machineId, b64, TRIAL_DAYS }

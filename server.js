@@ -364,7 +364,7 @@ admin.get('/state', async (req, res) => {
   const local = await link(`http://${ip}:${PORT}`)
   const open = await link(process.env.PUBLIC_URL || (status === 'Online' ? tunnel : ''))
   const printers = await getPrinters()
-  res.json({ local, public: open, note: status, ip, port: PORT, startup: global.getPrintstationStartup ? global.getPrintstationStartup() : false, printers, word: !!findSoffice(), cloudflared: findCloudflared() !== 'cloudflared', license: license.status(db.license), settings: { ...publicSettings(), mode: db.settings.mode || 'auto' }, jobs: db.jobs.filter(j => j.status !== 'draft').reverse(), inbox: [...db.inbox].reverse(), shared: db.shared })
+  res.json({ local, public: open, note: status, ip, port: PORT, startup: global.getPrintstationStartup ? global.getPrintstationStartup() : false, printers, word: !!findSoffice(), cloudflared: findCloudflared() !== 'cloudflared', license: license.status(db.license), notification: license.getDueNotification(db.license, db.license.dismissed), settings: { ...publicSettings(), mode: db.settings.mode || 'auto' }, jobs: db.jobs.filter(j => j.status !== 'draft').reverse(), inbox: [...db.inbox].reverse(), shared: db.shared })
 })
 
 admin.post('/pay/:id', (req, res) => {
@@ -383,8 +383,18 @@ admin.post('/license', (req, res) => {
   const r = license.verify(key)
   if (!r.ok) return res.status(400).json({ error: r.reason })
   db.license.key = key
+  db.license.history = [{ id: crypto.randomUUID(), shop: r.payload.shop || '', plan: r.payload.plan || 'standard', activatedAt: new Date().toISOString(), expiresAt: r.payload.exp || null }, ...(db.license.history || [])].slice(0, 50)
   save()
   res.json(license.status(db.license))
+})
+
+admin.post('/license/dismiss', (req, res) => {
+  const id = String(req.body?.id || '').slice(0, 80)
+  if (id) {
+    db.license.dismissed = [...new Set([...(db.license.dismissed || []), id])].slice(-100)
+    save()
+  }
+  res.sendStatus(204)
 })
 
 admin.post('/tunnel/reconnect', (req, res) => {

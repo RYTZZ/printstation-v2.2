@@ -636,6 +636,16 @@
         <div class="section-header"><h2>License</h2><span id="licBadge" class="status-pill status-pending">-</span></div>
         <p id="licInfo" class="pill"></p>
         <p class="pill">This computer's ID: <strong id="licMachine"></strong></p>
+        <div class="data-table-wrap" style="margin:12px 0;">
+          <table class="data-table">
+            <thead><tr><th>Subscription Plan</th><th>License Fee</th></tr></thead>
+            <tbody>
+              <tr><td>1 Month</td><td><strong>₱499.00</strong></td></tr>
+              <tr><td>6 Months</td><td><strong>₱2,499.00</strong></td></tr>
+              <tr><td>1 Year</td><td><strong>₱4,499.00</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
         <label>License key<textarea id="licKey" rows="3" placeholder="Paste the license key you received"></textarea></label>
         <button id="licActivate" type="button" class="btn-secondary">Activate license</button>
       </section>
@@ -694,10 +704,23 @@
       </div>
     </div>
   </div>
+  <div id="subModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="subModalTitle">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="section-header" style="margin-bottom:8px;">
+        <h2 id="subModalTitle">Subscription Notice</h2>
+        <span id="subModalBadge" class="status-pill status-pending">Trial</span>
+      </div>
+      <p id="subModalMsg" style="margin-bottom:14px;"></p>
+      <div class="seg" style="margin:0;">
+        <button id="subModalCta" type="button">View Subscription</button>
+        <button id="subModalDismiss" type="button" class="btn-secondary">Dismiss</button>
+      </div>
+    </div>
+  </div>
 </main>
 <script src="common.js"></script>
 <script>
-let pass = '', data, seen, sure
+let pass = '', data, seen, sure, subModalShown = false
 const call = (url, body) => request('/api/admin' + url, { method: body ? 'POST' : 'GET', headers: { 'x-password': pass, ...(body && !(body instanceof FormData) && { 'content-type': 'application/json' }) }, body: body && (body instanceof FormData || typeof body === 'string' ? body : JSON.stringify(body)) })
 const say = toast
 let mode, was, states = {}
@@ -823,6 +846,32 @@ const renderDashboard = () => {
   if (waiting && !data.settings.auto) alerts.push(alertItem('warn', waiting + ' print job(s) awaiting your approval.', 'Review jobs', () => { location.hash = '#files' }))
   if (data.settings.online && !data.public) alerts.push(alertItem('warn', 'Remote access is enabled but the Cloudflare Tunnel is not connected (' + data.note + ').', 'Reconnect', async () => { await call('/tunnel/reconnect', {}); say('Reconnecting Cloudflare Tunnel…') }))
   if (data.note === 'Online' && !data.settings.pin) alerts.push(alertItem('warn', 'Public access is online without a customer print password.', 'Set password', () => { location.hash = '#settings' }))
+  if (data.notification && !subModalShown) {
+    subModalShown = true
+    const n = data.notification
+    $('subModalTitle').textContent = n.title
+    $('subModalMsg').textContent = n.msg
+    $('subModalBadge').textContent = n.plan || n.state
+    $('subModalBadge').className = 'status-pill ' + (n.level === 'danger' ? 'status-failed' : n.level === 'warn' ? 'status-pending' : 'status-done')
+    $('subModalCta').textContent = n.cta || 'View Subscription'
+    $('subModalCta').onclick = async () => {
+      await call('/license/dismiss', { id: n.id })
+      $('subModal').hidden = true
+      if (n.cta !== 'Continue Exploring') { location.hash = '#settings'; document.querySelector('#settingsTabs button[data-st="license"]')?.click() }
+    }
+    $('subModalDismiss').onclick = async () => { await call('/license/dismiss', { id: n.id }); $('subModal').hidden = true }
+    $('subModal').hidden = false
+  }
+  if (data.license) {
+    const l = data.license
+    if (l.state === 'expired') alerts.push(alertItem('danger', 'Trial expired. Customer uploads are paused until you activate a license.', 'Activate license', () => { location.hash = '#settings' }))
+    else if (l.state === 'trial') {
+      if (l.daysLeft <= 1) alerts.push(alertItem('warn', 'Final trial day. Activate a license today to avoid interruption.', 'Activate license', () => { location.hash = '#settings' }))
+      else if (l.daysLeft === 2) alerts.push(alertItem('warn', '1 day remaining in your free trial.', 'Activate license', () => { location.hash = '#settings' }))
+      else if (l.daysLeft <= 4) alerts.push(alertItem('warn', `${l.daysLeft} days remaining in your free trial.`, 'Activate license', () => { location.hash = '#settings' }))
+      else if (l.daysLeft <= 8) alerts.push(alertItem('warn', `Trial progress: ${l.daysLeft} days remaining in your 14-day free trial.`, 'Activate license', () => { location.hash = '#settings' }))
+    }
+  }
   $('alertCount').hidden = !alerts.length
   $('alertCount').textContent = alerts.length
   $('dashAlerts').replaceChildren(...(alerts.length ? alerts : [alertItem('ok', 'All clear — nothing needs your attention right now.')]))
@@ -1013,6 +1062,22 @@ const refresh = async () => {
     c.append(button('Details', () => openTx(j)))
     return c
   }) : [el('p', { className: 'pill', textContent: 'No print jobs found.' })]))
+  if (data.notification && !subModalShown) {
+    subModalShown = true
+    const n = data.notification
+    $('subModalTitle').textContent = n.title
+    $('subModalMsg').textContent = n.msg
+    $('subModalBadge').textContent = n.plan || n.state
+    $('subModalBadge').className = 'status-pill ' + (n.level === 'danger' ? 'status-failed' : n.level === 'warn' ? 'status-pending' : 'status-done')
+    $('subModalCta').textContent = n.cta || 'View Subscription'
+    $('subModalCta').onclick = async () => {
+      await call('/license/dismiss', { id: n.id })
+      $('subModal').hidden = true
+      if (n.cta !== 'Continue Exploring') { location.hash = '#settings'; document.querySelector('#settingsTabs button[data-st="license"]')?.click() }
+    }
+    $('subModalDismiss').onclick = async () => { await call('/license/dismiss', { id: n.id }); $('subModal').hidden = true }
+    $('subModal').hidden = false
+  }
   if (data.license) {
     const l = data.license
     $('licMachine').textContent = l.machine || '—'
