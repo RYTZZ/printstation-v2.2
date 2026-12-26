@@ -196,14 +196,35 @@ const count = (range, total) => {
   return set.size
 }
 
+const checkPrinterOnline = name => new Promise(resolve => {
+  const cmd = name ? `Get-Printer -Name '${name.replace(/'/g, "''")}'` : 'Get-CimInstance Win32_Printer | Where-Object { $_.Default -eq $true }'
+  execFile('powershell', ['-NoProfile', '-Command', `${cmd} | Select-Object -First 1 PrinterStatus,WorkOffline | ConvertTo-Json`], { timeout: 4000 }, (err, out) => {
+    if (err || !out) return resolve({ ok: true })
+    try {
+      const p = JSON.parse(out)
+      const offline = p.WorkOffline === true || /offline|error|paused|paperout/i.test(String(p.PrinterStatus || ''))
+      resolve({ ok: !offline, reason: offline ? `Printer ${p.PrinterStatus || 'Offline'}` : '' })
+    } catch { resolve({ ok: true }) }
+  })
+})
+
 const print = async job => {
   try {
+    const st = await checkPrinterOnline(job.device)
+    if (!st.ok) {
+      job.status = 'failed'
+      job.statusNote = st.reason || 'Printer Offline'
+      save()
+      return
+    }
     const options = { copies: job.copies, monochrome: !job.color, scale: 'fit' }
     if (job.paper !== 'Custom') options.paperSize = job.paper
     if (job.range) options.pages = job.range
     if (job.device) options.printer = job.device
     await printer.print(where(job.file), options)
-    job.status = 'done'
+    const after = await checkPrinterOnline(job.device)
+    job.status = after.ok ? 'done' : 'failed'
+    job.statusNote = after.ok ? '' : (after.reason || 'Printer Offline')
   } catch {
     job.status = 'failed'
   }
@@ -390,6 +411,19 @@ admin.post('/settings', (req, res) => {
 })
 
 admin.post('/jobs/:id/:action', (req, res) => {
+  if (req.params.action === 'reprint') {
+    const old = db.jobs.find(j => j.id === req.params.id && j.status !== 'draft')
+    if (!old) return res.sendStatus(404)
+    if (!old.file || !fs.existsSync(where(old.file))) return res.status(410).json({ error: 'Original file has expired or been removed.' })
+    const id = crypto.randomUUID(), newFile = id + path.extname(old.file)
+    fs.copyFileSync(where(old.file), where(newFile))
+    const receipt = 'PS-' + new Date().getFullYear() + '-' + String(db.jobs.filter(j => j.status !== 'draft' && j.status !== 'processing').length + 1).padStart(6, '0')
+    const job = { ...old, id, file: newFile, receipt, reprintOf: old.id, date: new Date().toISOString(), status: 'pending', paid: false, payRef: '', payMethod: '', paidAt: '' }
+    db.jobs.unshift(job)
+    save()
+    if (db.settings.auto) run(job)
+    return res.json({ id: job.id, receipt: job.receipt })
+  }
   const job = db.jobs.find(j => j.id === req.params.id && ['pending', 'failed'].includes(j.status))
   if (!job) return res.sendStatus(404)
   if (req.params.action === 'print') run(job)

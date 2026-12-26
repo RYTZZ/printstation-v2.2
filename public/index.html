@@ -9,18 +9,17 @@
 <body class="customer-ui">
 <main>
   <header class="cust-hero">
-    <div class="cust-hero-badge" style="padding:0;overflow:hidden;">
-      <img src="logo.png" alt="PrintStation" width="48" height="48" style="display:block;border-radius:14px;">
+    <div style="display:inline-flex;align-items:center;gap:12px;margin-bottom:14px;">
+      <div class="cust-hero-badge" style="padding:0;overflow:hidden;margin:0;">
+        <img src="logo.png" alt="QR Print" width="48" height="48" style="display:block;border-radius:14px;">
+      </div>
+      <div style="text-align:left;">
+        <div style="font-size:1.25rem;font-weight:700;color:#fff;line-height:1.15;">QR Print</div>
+        <div class="cust-hero-sub" style="margin:2px 0 0;font-size:0.7rem;">SELF-SERVICE PRINTING</div>
+      </div>
     </div>
-    <div class="cust-hero-sub" id="shop">PRINTSTATION — SELF-SERVICE PRINTING</div>
     <h1>Scan. Upload. Print.</h1>
-    <p>Your documents, ready to print. No app installation required.</p>
-    <div class="cust-actions">
-      <button id="actUpload" type="button">Upload Files</button>
-      <button id="actScan" type="button">Scan Document</button>
-      <button id="actTransfer" type="button">Transfer Files</button>
-      <button id="helpBtn" type="button">How it works</button>
-    </div>
+    <p>No app installation needed.</p>
   </header>
 
   <ol class="stepper" id="stepper" aria-label="Progress">
@@ -307,11 +306,7 @@ $('printReceiptBtn').onclick = () => {
   addEventListener('afterprint', () => document.body.classList.remove('printing-receipt'), { once: true })
   print()
 }
-$('actUpload').onclick = () => $('file').click()
-$('actScan').onclick = () => $('camera').click()
-$('actTransfer').onclick = () => { $('transferSection').scrollIntoView({ behavior: 'smooth' }); $('give').focus({ preventScroll: true }) }
 const showHelp = () => { $('onboard').hidden = false; $('onboardOk').focus() }
-$('helpBtn').onclick = showHelp
 $('onboardOk').onclick = () => { $('onboard').hidden = true; store('ps_onboarded', '1') }
 if (!store('ps_onboarded')) showHelp()
 
@@ -436,7 +431,7 @@ const pick = async (input, scan) => {
   try {
     if (!/\.(jpe?g|png)$/i.test(file.name)) {
       if (/\.pdf$/i.test(file.name)) {
-        $('pdfPreview').src = URL.createObjectURL(file)
+        $('pdfPreview').src = URL.createObjectURL(file) + '#view=FitH'
         $('pdfPreview').hidden = false
       }
       return ready(await send('/api/upload', file, file.name))
@@ -543,6 +538,7 @@ $('send').onclick = () => busy($('send'), async () => {
       $('receiptPos').textContent = infoJob.position > 0 ? '#' + infoJob.position : '—'
       say(`${{ pending: 'Waiting for approval', printing: 'Printing', done: 'Sent to printer', failed: 'Printing failed. Tell the staff', rejected: 'Declined. Ask the staff' }[status]}. Total: ₱${d.price}`)
       if (status === 'done') {
+        say('')
         $('receiptCard').hidden = true
         $('stepper').hidden = true
         $('uploadSection').hidden = true
@@ -575,7 +571,7 @@ $('give').onchange = async () => { if ($('give').files[0]) try { await send('/ap
 $('get').onclick = () => location.href = '/api/receive/' + encodeURIComponent($('code').value)
 api('/api/info').catch(e => { say(e); throw e }).then(i => {
   info = i
-  $('shop').textContent = i.shop
+  document.title = i.shop || 'QR Print'
   if (i.brand?.accent) document.documentElement.style.setProperty('--accent', i.brand.accent)
   if (i.brand?.logo) {
     const img = el('img', { src: i.brand.logo, alt: i.shop, style: 'max-height:42px;margin:0 auto 8px;display:block;' })

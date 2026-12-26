@@ -21,8 +21,10 @@ const toggle = el('button', {})
 const label = () => toggle.textContent = sound ? 'Sounds on' : 'Sounds off'
 toggle.onclick = () => { sound = !sound; store('sound', sound ? 'on' : 'off'); label() }
 label()
-bar.append(theme, toggle)
-document.querySelector('main').prepend(bar)
+if (!document.body.classList.contains('customer-ui')) {
+  bar.append(theme, toggle)
+  document.querySelector('main').prepend(bar)
+}
 document.addEventListener('pointerover', e => { if (sound && e.target.closest('button') && navigator.userActivation?.hasBeenActive) beep() })
 const request = async (url, options = {}, tries = options.method ? 1 : 3) => {
   try {

@@ -64,6 +64,12 @@
       </a>
     </div>
   </nav>
+  <div style="margin-top:auto;padding-top:12px;border-top:1px solid #1E293B;">
+    <button id="signOutBtn" type="button" class="btn-secondary" style="width:100%;margin:0;color:#CBD5E1;border-color:#334155;justify-content:flex-start;padding:10px 12px;" title="Sign out">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+      <span>Sign out</span>
+    </button>
+  </div>
 </aside>
 
 <div class="mobile-topbar">
@@ -988,12 +994,25 @@ const refresh = async () => {
     states[j.id] = j.status
   }
   $('title').textContent = data.settings.shop
-  const activeQ = data.jobs.filter(j => ['pending', 'printing', 'failed'].includes(j.status))
+  const activeQ = data.jobs.slice(0, 30)
   $('queueList').replaceChildren(...(activeQ.length ? activeQ.map(j => {
-    const c = card(el('strong', { textContent: j.name }), el('div', { textContent: `${j.copies}x · ${j.color ? 'Color' : 'B&W'} · ${j.paper} · ₱${j.price} · ${j.status}` }))
-    if (['pending', 'failed'].includes(j.status)) for (const a of ['print', 'reject']) c.append(button(a === 'print' ? 'Print' : 'Decline', async () => { await call(`/jobs/${j.id}/${a}`, {}); refresh() }))
+    const c = card(el('strong', { textContent: `${j.receipt || String(j.id).slice(-6)} · ${j.name}` }), el('div', { textContent: `${j.copies}x · ${j.color ? 'Color' : 'B&W'} · ${j.paper} · ₱${j.price} · ${j.status}` }))
+    if (['pending', 'failed'].includes(j.status)) {
+      c.append(button(j.status === 'failed' ? 'Retry' : 'Print', async () => { await call(`/jobs/${j.id}/print`, {}); refresh() }))
+      c.append(button('Decline', async () => { if (confirm(`Decline "${j.name}"?`)) { await call(`/jobs/${j.id}/reject`, {}); refresh() } }))
+    }
+    if (['done', 'failed', 'rejected'].includes(j.status)) {
+      c.append(button('Reprint', async () => {
+        if (!confirm(`Reprint "${j.name}" (${j.copies}x, ${j.paper}, ₱${j.price})?`)) return
+        const r = await call(`/jobs/${j.id}/reprint`, {})
+        if (!r.ok) { const d = await r.json().catch(() => ({})); return say(d.error || 'Original file no longer available') }
+        say('Reprint job created')
+        refresh()
+      }))
+    }
+    c.append(button('Details', () => openTx(j)))
     return c
-  }) : [el('p', { className: 'pill', textContent: 'No active or pending print jobs.' })]))
+  }) : [el('p', { className: 'pill', textContent: 'No print jobs found.' })]))
   if (data.license) {
     const l = data.license
     $('licMachine').textContent = l.machine || '—'
@@ -1279,6 +1298,15 @@ document.querySelectorAll('#settingsTabs button').forEach(b => b.onclick = () =>
   document.querySelectorAll('#settingsTabs button').forEach(x => x.ariaPressed = String(x === b))
   document.querySelectorAll('.settings-pane').forEach(p => p.hidden = p.dataset.sp !== b.dataset.st)
 })
+$('signOutBtn').onclick = () => {
+  try { sessionStorage.removeItem('ps_admin_pass') } catch {}
+  pass = ''
+  $('password0').value = ''
+  document.body.classList.add('logged-out')
+  $('panel').hidden = true
+  $('login').hidden = false
+  toggleMenu(false)
+}
 $('closeTxDrawer').onclick = $('txDrawerBackdrop').onclick = closeTx
 $('from').onchange = $('to').onchange = list
 const setRange = daysBack => {
