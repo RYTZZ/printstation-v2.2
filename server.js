@@ -50,7 +50,11 @@ let tunnel = '', child, note = 'Off', queue = Promise.resolve()
 db.jobs.forEach(j => { if (j.status === 'printing') j.status = 'failed' })
 const fails = new Map()
 const who = req => req.get('cf-connecting-ip') || req.ip
-const blocked = req => { const f = fails.get(who(req)); return f && f.n >= 10 && Date.now() - f.t < 60000 }
+const blocked = req => {
+  const now = Date.now(), f = fails.get(who(req))
+  if (fails.size > 500) for (const [k, v] of fails) if (now - v.t >= 60000) fails.delete(k)
+  return f && f.n >= 10 && now - f.t < 60000
+}
 const miss = req => { const f = fails.get(who(req)); fails.set(who(req), f && Date.now() - f.t < 60000 ? { n: f.n + 1, t: f.t } : { n: 1, t: Date.now() }) }
 const findCloudflared = () => {
   const e = process.env, name = 'cloudflared.exe'
@@ -90,6 +94,15 @@ process.on('exit', () => child?.kill())
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit())
 
 const app = express()
+app.disable('x-powered-by')
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN')
+  res.setHeader('Referrer-Policy', 'same-origin')
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()')
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'")
+  next()
+})
 app.use(express.json({ limit: '5mb' }))
 app.use(express.static(path.join(__dirname, 'public')))
 const upload = multer({ dest: FILES, limits: { fileSize: 25 * 1024 * 1024 } })
@@ -275,7 +288,7 @@ app.post('/api/jobs/:id', needLicense, pin, async (req, res) => {
 
 app.get('/api/jobs/:id', (req, res) => {
   const job = db.jobs.find(j => j.id === req.params.id)
-  if (!job) return res.sendStatus(404)
+  if (!job || (job.sessionId && sid(req) !== job.sessionId)) return res.sendStatus(404)
   const active = db.jobs.filter(j => ['pending', 'printing'].includes(j.status))
   const pos = active.findIndex(j => j.id === job.id)
   res.json({ status: job.status, receipt: job.receipt, position: pos >= 0 ? pos + 1 : 0, price: job.price, name: job.name, pages: job.pages, range: job.range, copies: job.copies, paper: job.paper, type: job.type, color: job.color, extras: job.extras || [], nup: job.nup || 1, paid: !!job.paid, payRef: job.payRef || '', date: job.date })
@@ -344,25 +357,37 @@ admin.use((req, res, next) => {
   res.sendStatus(401)
 })
 
-const getPrinters = async () => {
+let cachedPrinters = { at: 0, list: [] }
+const getPrinters = async (force = false) => {
+  if (!force && Date.now() - cachedPrinters.at < 15000) return cachedPrinters.list
   try {
     const list = await printer.getPrinters().then(l => l.map(p => p.name).filter(Boolean))
-    if (list.length) return list
+    if (list.length) { cachedPrinters = { at: Date.now(), list }; return list }
   } catch {}
   return new Promise(resolve => {
     execFile('powershell', ['-NoProfile', '-Command', 'Get-Printer | Select-Object -ExpandProperty Name'], { timeout: 5000 }, (err, out) => {
-      if (err || !out) return resolve([])
-      resolve(out.split(/\r?\n/).map(s => s.trim()).filter(Boolean))
+      const list = (!err && out) ? out.split(/\r?\n/).map(s => s.trim()).filter(Boolean) : []
+      cachedPrinters = { at: Date.now(), list }
+      resolve(list)
     })
   })
+}
+
+const qrCache = new Map()
+const linkFor = async url => {
+  if (!url) return null
+  if (qrCache.has(url)) return qrCache.get(url)
+  const item = { url, qr: await QRCode.toDataURL(url, { width: 800, margin: 4 }) }
+  if (qrCache.size > 20) qrCache.clear()
+  qrCache.set(url, item)
+  return item
 }
 
 admin.get('/state', async (req, res) => {
   const ip = Object.values(os.networkInterfaces()).flat().find(n => n.family === 'IPv4' && !n.internal)?.address || 'localhost'
   const status = process.env.PUBLIC_URL ? 'Online' : note
-  const link = async url => url ? { url, qr: await QRCode.toDataURL(url, { width: 800, margin: 4 }) } : null
-  const local = await link(`http://${ip}:${PORT}`)
-  const open = await link(process.env.PUBLIC_URL || (status === 'Online' ? tunnel : ''))
+  const local = await linkFor(`http://${ip}:${PORT}`)
+  const open = await linkFor(process.env.PUBLIC_URL || (status === 'Online' ? tunnel : ''))
   const printers = await getPrinters()
   res.json({ local, public: open, note: status, ip, port: PORT, startup: global.getPrintstationStartup ? global.getPrintstationStartup() : false, printers, word: !!findSoffice(), cloudflared: findCloudflared() !== 'cloudflared', license: license.status(db.license), notification: license.getDueNotification(db.license, db.license.dismissed), settings: { ...publicSettings(), mode: db.settings.mode || 'auto' }, jobs: db.jobs.filter(j => j.status !== 'draft').reverse(), inbox: [...db.inbox].reverse(), shared: db.shared })
 })
