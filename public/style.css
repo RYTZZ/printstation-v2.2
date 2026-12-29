@@ -2066,7 +2066,8 @@ input:focus, select:focus, textarea:focus {
 .ps-alert-band {
   padding: 12px 16px !important;
   margin-bottom: 14px !important;
-  border-left: 3px solid var(--warning) !important;
+  border: 1px solid #e5e3dc !important;
+  background: #ffffff !important;
 }
 
 .ps-kpi-strip {
@@ -2279,4 +2280,735 @@ body.customer-ui .success-icon {
 }
 #view-backup .btn-danger {
   border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
+/* ============================================================
+   PRINTSTATION v2.2 — Reference-Aligned Premium SaaS System
+   Light Workspace (#F7F9FC) · Dark Sidebar (#101216) · Royal Blue (#4169E1)
+   Typography: Sora (headings) + Inter (UI/body)
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700&display=swap');
+
+:root,
+:root[data-theme="blue"],
+:root[data-theme="white"] {
+  --bg: #f7f9fc;
+  --bg-elevated: #ffffff;
+  --card: #ffffff;
+  --card-hover: #f2f5fa;
+  --input-bg: #ffffff;
+  --ink: #171b26;
+  --muted: #778092;
+  --accent: #4169e1;
+  --accent-hover: #2563eb;
+  --accent-soft: rgba(65, 105, 225, 0.1);
+  --accent-ink: #ffffff;
+  --line: #e7eaf0;
+  --line-strong: #d5dae3;
+  --success: #159b67;
+  --success-soft: rgba(21, 155, 103, 0.12);
+  --warning: #e6a23c;
+  --warning-soft: rgba(230, 162, 60, 0.14);
+  --danger: #dc4545;
+  --danger-soft: rgba(220, 69, 69, 0.12);
+  --shadow-sm: 0 1px 2px rgba(16, 18, 22, 0.04);
+  --shadow-md: 0 6px 20px rgba(16, 18, 22, 0.06);
+  --shadow-lg: 0 16px 40px rgba(16, 18, 22, 0.1);
+  --nv-navy: #101216;
+  --nv-cyan: #4169e1;
+  --nv-cyan-soft: rgba(65, 105, 225, 0.1);
+  --nv-blue: #4169e1;
+  --nv-blue-bright: #2563eb;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Sora', 'Inter', system-ui, sans-serif;
+}
+
+body {
+  background: var(--bg) !important;
+  color: var(--ink) !important;
+  font-family: var(--font-sans) !important;
+}
+
+h1, h2, h3, .page-header h1, .kpi-value {
+  font-family: var(--font-display) !important;
+  color: var(--ink) !important;
+}
+
+/* Dark Charcoal Sidebar (Reference 2 & 3) */
+.sidebar {
+  background: #101216 !important;
+  border-right: 1px solid #1e2128 !important;
+}
+.sidebar-brand-text span {
+  font-family: var(--font-display);
+  color: #ffffff !important;
+}
+.sidebar-brand-text small {
+  color: #8b95a7 !important;
+}
+.sidebar-label {
+  color: #6b7280 !important;
+}
+.sidebar-nav a {
+  color: #b4bcc9 !important;
+}
+.sidebar-nav a:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #ffffff !important;
+}
+.sidebar-nav a.active {
+  background: #1c2029 !important;
+  color: #ffffff !important;
+  box-shadow: inset 3px 0 0 #4169e1 !important;
+}
+
+/* Bright White Cards & Tables (Reference 2 & 3) */
+.admin-view section,
+.kpi-card,
+.ps-kpi-strip,
+.data-table-wrap,
+.admin-view .toolbar,
+#settingsTabs {
+  background: #ffffff !important;
+  border: 1px solid #e7eaf0 !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+.ps-kpi-strip .kpi-card {
+  border: none !important;
+  border-right: 1px solid #e7eaf0 !important;
+  box-shadow: none !important;
+}
+.ps-kpi-strip .kpi-card:hover {
+  background: #f7f9fc !important;
+}
+.kpi-label {
+  color: #778092 !important;
+}
+.kpi-value, #sales, #salesToday {
+  color: #171b26 !important;
+}
+.kpi-sub {
+  color: #778092 !important;
+}
+.data-table th {
+  background: #f7f9fc !important;
+  color: #6b7280 !important;
+  border-bottom: 1px solid #e7eaf0 !important;
+}
+.data-table td {
+  color: #171b26 !important;
+  border-bottom: 1px solid #edf0f5 !important;
+}
+.data-table tbody tr:hover {
+  background: #f7f9fc !important;
+}
+.ps-qa-btn {
+  background: #ffffff !important;
+  border: 1px solid #e7eaf0 !important;
+  color: #171b26 !important;
+}
+.ps-qa-btn:hover {
+  border-color: #4169e1 !important;
+  background: #f4f7fe !important;
+}
+.ps-qa-dot {
+  background: #159b67 !important;
+  box-shadow: 0 0 0 3px rgba(21, 155, 103, 0.18) !important;
+}
+.ps-alert-band {
+  border: 1px solid #e5e3dc !important;
+  background: #ffffff !important;
+}
+.file-ext-badge {
+  background: rgba(65, 105, 225, 0.08) !important;
+  color: #4169e1 !important;
+  border: 1px solid rgba(65, 105, 225, 0.22) !important;
+}
+.printer-list > * {
+  background: #f7f9fc !important;
+  border: 1px solid #e7eaf0 !important;
+}
+.printer-list > *:hover {
+  background: #ffffff !important;
+  border-color: #4169e1 !important;
+}
+
+/* Status Pills — Reference 3 High-Contrast Solid/Soft Style */
+.status-done, .status-printed, .status-completed {
+  background: #159b67 !important;
+  color: #ffffff !important;
+  border-color: #159b67 !important;
+}
+.status-pending {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border-color: #fcd34d !important;
+}
+.status-failed, .status-error {
+  background: #dc4545 !important;
+  color: #ffffff !important;
+  border-color: #dc4545 !important;
+}
+
+/* Inputs & Primary Buttons */
+input, select, textarea {
+  background: #ffffff !important;
+  color: #171b26 !important;
+  border: 1px solid #d5dae3 !important;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: #4169e1 !important;
+  box-shadow: 0 0 0 3px rgba(65, 105, 225, 0.14) !important;
+}
+button:not(.btn-secondary):not(.btn-danger):not(.password-toggle):not(.collapse-btn):not(.menu-btn) {
+  background: #4169e1;
+  color: #ffffff;
+  border-color: #4169e1;
+}
+button:not(.btn-secondary):not(.btn-danger):not(.password-toggle):not(.collapse-btn):not(.menu-btn):hover:not(:disabled) {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+.btn-secondary {
+  background: #ffffff !important;
+  color: #171b26 !important;
+  border: 1px solid #d5dae3 !important;
+}
+.btn-secondary:hover:not(:disabled) {
+  background: #f7f9fc !important;
+  border-color: #4169e1 !important;
+}
+
+/* Split-Screen Login Page (Reference 1) */
+.login-split {
+  background: #ffffff !important;
+  border: 1px solid #e7eaf0 !important;
+  border-radius: 20px !important;
+  box-shadow: var(--shadow-lg) !important;
+  padding: 16px !important;
+  gap: 16px !important;
+}
+.login-form-panel {
+  background: #ffffff !important;
+  color: #171b26 !important;
+}
+.login-brand-panel {
+  background: linear-gradient(155deg, #4169e1 0%, #2563eb 100%) !important;
+  border-radius: 16px !important;
+  border: none !important;
+  color: #ffffff !important;
+}
+.login-brand-panel h2,
+.login-brand-panel p,
+.login-brand-panel span {
+  color: #ffffff !important;
+}
+.login-tagline {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+/* Customer UI — Clean Light Mobile-First Experience */
+body.customer-ui {
+  background: #f7f9fc !important;
+}
+body.customer-ui .cust-hero {
+  background: linear-gradient(145deg, #4169e1 0%, #2563eb 100%) !important;
+  border-bottom: none !important;
+  box-shadow: 0 10px 28px rgba(37, 99, 235, 0.22) !important;
+}
+body.customer-ui .cust-hero-sub {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+body.customer-ui section,
+body.customer-ui .file-info-card,
+body.customer-ui #options,
+body.customer-ui #receiptCard,
+body.customer-ui #receiptDetail,
+body.customer-ui #successScreen,
+body.customer-ui #errorScreen,
+body.customer-ui #orderHistorySection,
+body.customer-ui #transferSection {
+  background: #ffffff !important;
+  border: 1px solid #e7eaf0 !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+body.customer-ui .dropzone {
+  background: #f4f7fe !important;
+  border: 1.5px dashed #4169e1 !important;
+}
+body.customer-ui .dropzone:hover,
+body.customer-ui .dropzone.dragover {
+  background: #ebf1fd !important;
+  border-color: #2563eb !important;
+}
+body.customer-ui .ps-upload-icon {
+  color: #4169e1 !important;
+}
+body.customer-ui .stepper li.active {
+  background: rgba(65, 105, 225, 0.1) !important;
+  border-color: #4169e1 !important;
+  color: #2563eb !important;
+}
+body.customer-ui .order-summary {
+  background: #f7f9fc !important;
+  border: 1px solid #e7eaf0 !important;
+}
+body.customer-ui #total {
+  color: #2563eb !important;
+}
+
+/* Mobile Login Stack */
+@media (max-width: 820px) {
+  .login-split {
+    grid-template-columns: 1fr !important;
+  }
+  .login-brand-panel {
+    display: none !important;
+  }
+}
+
+/* ============================================================
+   PRINTSTATION v2.2 — Warm Forest Visual Identity
+   Background: #F5F4EF · Sidebar: #202923 · Accent: #28634F
+   Sage: #DCE9E1 · Borders: #E5E3DC · Warning: #B78A4A · Error: #B94B45
+   ============================================================ */
+:root,
+:root[data-theme="blue"],
+:root[data-theme="white"],
+:root[data-theme="green"] {
+  --bg: #f5f4ef;
+  --bg-elevated: #ffffff;
+  --card: #ffffff;
+  --card-hover: #faf9f6;
+  --input-bg: #ffffff;
+  --ink: #202923;
+  --muted: #777e77;
+  --accent: #28634f;
+  --accent-hover: #1f4e3e;
+  --accent-soft: #dce9e1;
+  --accent-ink: #ffffff;
+  --line: #e5e3dc;
+  --line-strong: #d5d2c9;
+  --success: #28634f;
+  --success-soft: #dce9e1;
+  --warning: #b78a4a;
+  --warning-soft: #f6efe2;
+  --danger: #b94b45;
+  --danger-soft: #f8e9e8;
+  --shadow-sm: none;
+  --shadow-md: 0 2px 10px rgba(32, 41, 35, 0.05);
+  --shadow-lg: 0 12px 32px rgba(32, 41, 35, 0.08);
+  --nv-navy: #202923;
+  --nv-cyan: #28634f;
+  --nv-cyan-soft: #dce9e1;
+  --nv-blue: #28634f;
+  --nv-blue-bright: #1f4e3e;
+}
+
+/* Global Surface & Calm Hierarchy */
+body,
+body.customer-ui {
+  background: #f5f4ef !important;
+  color: #202923 !important;
+}
+h1, h2, h3, .page-header h1, .kpi-value {
+  color: #202923 !important;
+}
+.breadcrumb {
+  color: #28634f !important;
+}
+
+/* Sidebar — Deep Forest Charcoal */
+.sidebar {
+  background: #202923 !important;
+  border-right: 1px solid #2d3830 !important;
+}
+.sidebar-brand-text small {
+  color: #a9b8ad !important;
+}
+.sidebar-label {
+  color: #7c8a7f !important;
+}
+.sidebar-nav a {
+  color: #cdd5ce !important;
+  border-radius: 7px !important;
+}
+.sidebar-nav a:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #ffffff !important;
+}
+.sidebar-nav a.active {
+  background: #28634f !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+#signOutBtn {
+  background: transparent !important;
+  color: #cdd5ce !important;
+  border: 1px solid #354239 !important;
+}
+#signOutBtn:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+  border-color: #4f6154 !important;
+}
+
+/* Flat, Clean Containers */
+.admin-view section,
+.ps-kpi-strip,
+.data-table-wrap,
+.admin-view .toolbar,
+#settingsTabs,
+body.customer-ui section,
+body.customer-ui .file-info-card,
+body.customer-ui #options,
+body.customer-ui #receiptCard,
+body.customer-ui #receiptDetail,
+body.customer-ui #successScreen,
+body.customer-ui #errorScreen,
+body.customer-ui #orderHistorySection,
+body.customer-ui #transferSection {
+  background: #ffffff !important;
+  border: 1px solid #e5e3dc !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+.ps-kpi-strip .kpi-card {
+  border: none !important;
+  border-right: 1px solid #e5e3dc !important;
+}
+.ps-kpi-strip .kpi-card:hover {
+  background: #faf9f6 !important;
+}
+.ps-alert-band {
+  border: 1px solid #e5e3dc !important;
+  background: #ffffff !important;
+}
+
+/* Quick Actions */
+.ps-qa-btn {
+  background: #ffffff !important;
+  border: 1px solid #e5e3dc !important;
+  border-radius: 7px !important;
+  color: #202923 !important;
+}
+.ps-qa-btn:hover {
+  background: #dce9e1 !important;
+  border-color: #28634f !important;
+  color: #202923 !important;
+  transform: none !important;
+}
+.ps-qa-dot {
+  background: #28634f !important;
+  box-shadow: none !important;
+}
+
+/* Clean Recent Activity Feed — NO nested bordered cards */
+#dashActivity {
+  display: flex;
+  flex-direction: column;
+  gap: 0 !important;
+}
+#dashActivity > * {
+  border: none !important;
+  border-left: none !important;
+  border-bottom: 1px solid #e5e3dc !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 10px 2px !important;
+  margin: 0 !important;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: #202923;
+  overflow-wrap: anywhere;
+}
+#dashActivity > *:last-child {
+  border-bottom: none !important;
+}
+#dashActivity > *::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #28634f;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+/* Buttons, Inputs, Badges */
+button:not(.btn-secondary):not(.btn-danger):not(.password-toggle):not(.collapse-btn):not(.menu-btn) {
+  background: #28634f !important;
+  color: #ffffff !important;
+  border-color: #28634f !important;
+  box-shadow: none !important;
+}
+button:not(.btn-secondary):not(.btn-danger):not(.password-toggle):not(.collapse-btn):not(.menu-btn):hover:not(:disabled) {
+  background: #1f4e3e !important;
+  border-color: #1f4e3e !important;
+}
+.btn-secondary {
+  background: #ffffff !important;
+  color: #202923 !important;
+  border: 1px solid #d5d2c9 !important;
+}
+.btn-secondary:hover:not(:disabled) {
+  background: #f5f4ef !important;
+  border-color: #28634f !important;
+}
+input, select, textarea {
+  border-color: #d5d2c9 !important;
+  color: #202923 !important;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: #28634f !important;
+  box-shadow: 0 0 0 3px #dce9e1 !important;
+}
+.data-table th {
+  background: #faf9f6 !important;
+  color: #777e77 !important;
+  border-bottom: 1px solid #e5e3dc !important;
+}
+.data-table td {
+  border-bottom: 1px solid #efede7 !important;
+}
+.data-table tbody tr:hover {
+  background: #faf9f6 !important;
+}
+.file-ext-badge {
+  background: #dce9e1 !important;
+  color: #28634f !important;
+  border: 1px solid #c3d9cc !important;
+}
+.status-done, .status-printed, .status-completed {
+  background: #dce9e1 !important;
+  color: #1f4e3e !important;
+  border-color: #c3d9cc !important;
+}
+.status-pending {
+  background: #f6efe2 !important;
+  color: #7c5b28 !important;
+  border-color: #e4d2b1 !important;
+}
+.status-failed, .status-error {
+  background: #f8e9e8 !important;
+  color: #8f3430 !important;
+  border-color: #e5c3c0 !important;
+}
+.printer-list > * {
+  background: #faf9f6 !important;
+  border: 1px solid #e5e3dc !important;
+}
+.printer-list > *:hover {
+  border-color: #28634f !important;
+}
+
+/* Login Page — Understated Forest Green Split Panel */
+.login-split {
+  background: #ffffff !important;
+  border: 1px solid #e5e3dc !important;
+  border-radius: 14px !important;
+  box-shadow: var(--shadow-md) !important;
+}
+.login-brand-panel {
+  background: #202923 !important;
+  border-radius: 10px !important;
+  border: none !important;
+}
+.login-tagline {
+  color: #a9c5b4 !important;
+}
+
+/* Customer UI — Calm, Approachable Warm Ivory */
+body.customer-ui .cust-hero {
+  background: #202923 !important;
+  border-bottom: 2px solid #28634f !important;
+  box-shadow: none !important;
+}
+body.customer-ui .cust-hero-sub {
+  color: #dce9e1 !important;
+}
+body.customer-ui .dropzone {
+  background: #faf9f6 !important;
+  border: 1.5px dashed #28634f !important;
+}
+body.customer-ui .dropzone:hover,
+body.customer-ui .dropzone.dragover {
+  background: #dce9e1 !important;
+}
+body.customer-ui .ps-upload-icon,
+body.customer-ui #total {
+  color: #28634f !important;
+}
+body.customer-ui .stepper li.active {
+  background: #dce9e1 !important;
+  border-color: #28634f !important;
+  color: #202923 !important;
+}
+body.customer-ui #send,
+body.customer-ui #sendBatchBtn {
+  background: #28634f !important;
+  box-shadow: none !important;
+}
+
+/* ============================================================
+   GLOBAL ALERT NEUTRALITY & FOREST GREEN CONSISTENCY
+   - Zero colored left-side accent strips anywhere
+   - Zero leftover electric-blue accents in default theme
+   ============================================================ */
+.pill,
+#revDetail,
+#msg,
+.alert-item,
+.alert-danger,
+.alert-warn,
+.alert-ok,
+.ps-alert-band,
+#toasts > div {
+  border: 1px solid #e5e3dc !important;
+  border-left: 1px solid #e5e3dc !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+  border-radius: 10px !important;
+}
+.alert-danger, #loginErr { color: #b94b45 !important; }
+.alert-warn, #capsWarn { color: #b78a4a !important; }
+.alert-ok { color: #28634f !important; }
+
+/* Revenue Trend chart bars & selection states */
+.chart-bar,
+.chart-bars button,
+.chart-bars .bar,
+.chart-bars [role="listitem"] > div {
+  background: #28634f !important;
+}
+.chart-bar:hover,
+.chart-bars button:hover,
+.chart-bars [aria-pressed="true"],
+.chart-bars .active {
+  background: #1f4e3e !important;
+}
+
+/* Global accent consistency (checkboxes, radios, ranges, progress, links) */
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] {
+  accent-color: #28634f !important;
+}
+a {
+  color: #28634f;
+}
+a:hover {
+  color: #1f4e3e;
+}
+:focus-visible {
+  outline: 2px solid #28634f !important;
+  outline-offset: 2px !important;
+}
+
+/* Customer Header — dark #202923 background retained, standalone logo (no wrapper), high-contrast text */
+body.customer-ui .cust-hero {
+  background: #202923 !important;
+  border-bottom: 2px solid #28634f !important;
+  border-radius: 0 0 22px 22px !important;
+  box-shadow: none !important;
+  padding: 24px 16px 22px !important;
+  margin-bottom: 14px !important;
+  text-align: center;
+}
+body.customer-ui .cust-hero .ps-cust-wordmark {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #ffffff !important;
+  line-height: 1.15;
+}
+body.customer-ui .cust-hero .cust-hero-sub {
+  margin: 2px 0 0;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #dce9e1 !important;
+}
+body.customer-ui .cust-hero h1 {
+  color: #ffffff !important;
+  font-size: 1.45rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  margin: 6px 0 4px !important;
+}
+body.customer-ui .cust-hero p {
+  color: rgba(255, 255, 255, 0.85) !important;
+  font-size: 0.9rem !important;
+  margin: 0 !important;
+}
+
+/* ============================================================
+   Customer Self-Service Kiosk Refinements
+   - Distinct 4-step progress indicator
+   - Custom-styled file picker button (no raw browser chrome)
+   - Clean Quick File Transfer split layout
+   ============================================================ */
+body.customer-ui .stepper {
+  gap: 6px !important;
+  margin: 0 0 14px !important;
+}
+body.customer-ui .stepper li {
+  border-top: 3px solid #e5e3dc !important;
+  border-radius: 6px !important;
+  padding: 8px 6px !important;
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  color: #777e77 !important;
+  background: transparent !important;
+  text-align: center;
+}
+body.customer-ui .stepper li.active {
+  border-top-color: #28634f !important;
+  background: #dce9e1 !important;
+  color: #202923 !important;
+}
+body.customer-ui .stepper li.done {
+  border-top-color: #28634f !important;
+  color: #28634f !important;
+}
+
+body.customer-ui input[type="file"]::file-selector-button {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #202923;
+  background: #f5f4ef;
+  border: 1px solid #d5d2c9;
+  border-radius: 7px;
+  padding: 7px 12px;
+  margin-right: 10px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+body.customer-ui input[type="file"]::file-selector-button:hover {
+  background: #dce9e1;
+  border-color: #28634f;
+}
+
+body.customer-ui #transferSection .grid-2 {
+  gap: 14px !important;
+  margin-bottom: 10px;
+}
+body.customer-ui #transferSection label {
+  padding: 12px 14px;
+  border: 1px solid #e5e3dc;
+  border-radius: 10px;
+  background: #faf9f6;
+}
+body.customer-ui #transferSection #get {
+  min-height: 44px;
+}
+
+@media (min-width: 768px) {
+  body.customer-ui main {
+    max-width: 720px;
+  }
 }
