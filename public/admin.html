@@ -11,8 +11,11 @@
 <aside class="sidebar" id="sidebar" aria-label="Admin navigation">
   <div class="sidebar-header">
     <div class="sidebar-brand">
-      <img src="logo.png" alt="PrintStation" width="26" height="26" style="border-radius:6px;">
-      <span>PrintStation</span>
+      <img src="logo.png" alt="PrintStation" width="28" height="28" style="border-radius:7px;">
+      <div class="sidebar-brand-text">
+        <span>PRINTSTATION</span>
+        <small>NOVARIX v2.2</small>
+      </div>
     </div>
     <button id="collapseBtn" class="collapse-btn" type="button" title="Toggle sidebar" aria-label="Collapse sidebar">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M9 3v18"></path><path d="m16 15-3-3 3-3"></path></svg>
@@ -39,6 +42,7 @@
       <a href="#queue" title="Print Queue & Jobs">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
         <span>Print Queue &amp; Jobs</span>
+        <span id="navQueueBadge" class="status-pill status-pending" hidden style="margin-left:auto;font-size:0.7rem;padding:1px 7px;">0</span>
       </a>
       <a href="#printers" title="Printer Management">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
@@ -158,15 +162,24 @@
       </section>
 
       <div id="dashWidgets">
+        <div class="ps-quick-actions" aria-label="Quick actions">
+          <a href="#queue" class="ps-qa-btn"><span class="ps-qa-dot"></span>Open Print Queue</a>
+          <a href="#qr" class="ps-qa-btn">Show Customer QR</a>
+          <a href="#files" class="ps-qa-btn">Files Received</a>
+          <a href="#sales" class="ps-qa-btn">Sales &amp; History</a>
+          <a href="#printers" class="ps-qa-btn">Printers</a>
+          <a href="#settings" class="ps-qa-btn">Settings</a>
+        </div>
+
         <div class="dash-widget" data-w="alerts">
-          <section>
+          <section class="ps-alert-band">
             <div class="section-header"><h2>Needs attention <span id="alertCount" class="status-pill status-pending" hidden></span></h2></div>
             <div id="dashAlerts"></div>
           </section>
         </div>
 
         <div class="dash-widget" data-w="kpis">
-          <div class="kpi-grid">
+          <div class="kpi-grid ps-kpi-strip">
             <a class="kpi-card kpi-link" href="#sales"><div class="kpi-label">Today's Sales</div><div class="kpi-value" id="kpiSalesToday">₱0</div><div class="kpi-sub" id="kpiSalesTodayCmp"></div></a>
             <a class="kpi-card kpi-link" href="#sales"><div class="kpi-label">Monthly Sales</div><div class="kpi-value" id="kpiSalesMonth">₱0</div><div class="kpi-sub" id="kpiSalesMonthCmp"></div></a>
             <a class="kpi-card kpi-link" href="#sales"><div class="kpi-label">Transactions Today</div><div class="kpi-value" id="kpiTxToday">0</div><div class="kpi-sub" id="kpiTxTodayCmp"></div></a>
@@ -176,38 +189,40 @@
           </div>
         </div>
 
-        <div class="dash-widget" data-w="revenue">
-          <section>
-            <div class="section-header">
-              <div><h2>Revenue</h2><p class="page-subtitle" style="margin:0;font-size:0.8125rem;" id="revSummary"></p></div>
+        <div class="ps-cmd-grid">
+          <div class="ps-cmd-main">
+            <div class="dash-widget" data-w="revenue">
+              <section>
+                <div class="section-header">
+                  <div><h2>Revenue Trend</h2><p class="page-subtitle" style="margin:0;font-size:0.8125rem;" id="revSummary"></p></div>
+                </div>
+                <div class="chart-bars" id="dashSalesChart" role="list"></div>
+                <p class="pill" id="revDetail">Select a bar to see that period's revenue.</p>
+              </section>
             </div>
-            <div class="chart-bars" id="dashSalesChart" role="list"></div>
-            <p class="pill" id="revDetail">Select a bar to see that period's revenue.</p>
-          </section>
-        </div>
 
-        <div class="dash-widget" data-w="ops">
-          <div class="grid-2">
-            <section>
-              <div class="section-header"><h2>Live print queue</h2></div>
-              <div id="dashQueue"></div>
-            </section>
-            <section>
-              <div class="section-header"><h2>Printers &amp; recent files</h2></div>
-              <div id="dashPrinterList" class="printer-list" style="margin-bottom:12px;"></div>
-              <div id="dashRecentFiles"></div>
-            </section>
+            <div class="dash-widget" data-w="recent">
+              <section>
+                <div class="section-header"><h2>Recent Transactions</h2><a href="#sales" class="btn-sm btn-secondary" style="text-decoration:none;display:inline-flex;align-items:center;padding:5px 12px;border:1px solid var(--line-strong);border-radius:8px;color:var(--ink);">View all</a></div>
+                <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Ref</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead><tbody id="dashTx"></tbody></table></div>
+              </section>
+            </div>
           </div>
-        </div>
 
-        <div class="dash-widget" data-w="recent">
-          <div class="grid-2">
+          <div class="ps-cmd-side">
+            <div class="dash-widget" data-w="ops">
+              <section>
+                <div class="section-header"><h2>Live Print Queue</h2><a href="#queue" class="btn-sm btn-secondary" style="text-decoration:none;display:inline-flex;align-items:center;padding:4px 10px;border:1px solid var(--line-strong);border-radius:8px;color:var(--ink);font-size:0.75rem;">Manage</a></div>
+                <div id="dashQueue"></div>
+              </section>
+              <section>
+                <div class="section-header"><h2>Printers &amp; Recent Files</h2></div>
+                <div id="dashPrinterList" class="printer-list" style="margin-bottom:12px;"></div>
+                <div id="dashRecentFiles"></div>
+              </section>
+            </div>
             <section>
-              <div class="section-header"><h2>Recent transactions</h2><a href="#sales" class="btn-sm btn-secondary" style="text-decoration:none;display:inline-flex;align-items:center;padding:5px 12px;border:1px solid var(--line-strong);border-radius:8px;color:var(--ink);">View all</a></div>
-              <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Ref</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead><tbody id="dashTx"></tbody></table></div>
-            </section>
-            <section>
-              <div class="section-header"><h2>Recent activity</h2></div>
+              <div class="section-header"><h2>Recent Activity</h2></div>
               <div id="dashActivity"></div>
             </section>
           </div>
@@ -417,6 +432,16 @@
           <div class="kpi-label">Unpaid / Unverified</div>
           <div class="kpi-value" id="salesUnpaid">₱0</div>
           <div class="kpi-sub" id="salesUnpaidSub">Completed jobs not marked paid</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Verified Paid</div>
+          <div class="kpi-value" id="salesPaid">₱0</div>
+          <div class="kpi-sub">Confirmed paid transactions</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Sheets Printed</div>
+          <div class="kpi-value" id="salesSheets">0</div>
+          <div class="kpi-sub" id="salesTopPaper">Top paper: —</div>
         </div>
       </div>
 
@@ -647,7 +672,10 @@
           </table>
         </div>
         <label>License key<textarea id="licKey" rows="3" placeholder="Paste the license key you received"></textarea></label>
-        <button id="licActivate" type="button" class="btn-secondary">Activate license</button>
+        <div class="seg" style="margin:0;">
+          <button id="licActivate" type="button" class="btn-secondary">Activate license</button>
+          <button id="licDeactivate" type="button" class="btn-danger">Deactivate</button>
+        </div>
       </section>
       </div>
 
@@ -998,6 +1026,13 @@ const list = () => {
   $('revExtras').textContent = doneJobs.filter(j => j.extras && j.extras.length).length
   const colPct = rev ? Math.round((colRev / rev) * 100) : 0
   $('revDonutColor').setAttribute('stroke-dasharray', `${colPct} ${100 - colPct}`)
+  call(`/analytics/summary?from=${$('from').value}&to=${$('to').value}`).then(r => r.ok ? r.json() : null).then(a => {
+    if (!a) return
+    $('salesPaid').textContent = '₱' + a.paidRevenue
+    $('salesSheets').textContent = a.totalSheets
+    const top = Object.entries(a.paperSizes || {}).sort((x, y) => y[1] - x[1])[0]
+    $('salesTopPaper').textContent = top ? `Top paper: ${top[0]} (${top[1]})` : 'Top paper: —'
+  }).catch(() => {})
 
   const unpaid = doneJobs.filter(j => !j.paid)
   $('salesUnpaid').textContent = '₱' + unpaid.reduce((t, j) => t + j.price, 0)
@@ -1044,6 +1079,9 @@ const refresh = async () => {
   }
   $('title').textContent = data.settings.shop
   const activeQ = data.jobs.slice(0, 30)
+  const pendingCount = data.jobs.filter(j => ['pending', 'failed'].includes(j.status)).length
+  $('navQueueBadge').hidden = !pendingCount
+  $('navQueueBadge').textContent = pendingCount
   $('queueList').replaceChildren(...(activeQ.length ? activeQ.map(j => {
     const c = card(el('strong', { textContent: `${j.receipt || String(j.id).slice(-6)} · ${j.name}` }), el('div', { textContent: `${j.copies}x · ${j.color ? 'Color' : 'B&W'} · ${j.paper} · ₱${j.price} · ${j.status}` }))
     if (['pending', 'failed'].includes(j.status)) {
@@ -1306,6 +1344,12 @@ $('brandLogoClear').onclick = () => { brandLogo = ''; $('brandLogoFile').value =
 $('payQrClear').onclick = () => { payQr = ''; $('payQrFile').value = ''; showImg($('payQrPreview'), ''); markDirty() }
 $('brandAccent').oninput = () => { $('brandAccent').dataset.off = ''; markDirty() }
 $('brandAccentClear').onclick = () => { $('brandAccent').value = '#153CCB'; $('brandAccent').dataset.off = '1'; markDirty() }
+
+$('licDeactivate').onclick = () => busy($('licDeactivate'), async () => {
+  if (!confirm('Deactivate the current license key on this computer?')) return
+  const r = await call('/license/deactivate', {})
+  if (r.ok) { $('licKey').value = ''; say('License deactivated'); refresh() }
+})
 
 $('licActivate').onclick = () => busy($('licActivate'), async () => {
   const r = await call('/license', { key: $('licKey').value })

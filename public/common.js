@@ -48,6 +48,6 @@ const toast = text => {
   box.append(item)
   setTimeout(() => item.remove(), 5000)
 }
-const credit = el('footer', {})
-credit.append(el('strong', { textContent: 'Developed by NOVARIX Technologies' }))
+const credit = el('footer', { className: 'ps-footer' })
+credit.append(el('span', { textContent: 'PRINTSTATION v2.2 · ' }), el('strong', { textContent: 'NOVARIX Technologies, Inc.' }))
 document.querySelector('main').append(credit)

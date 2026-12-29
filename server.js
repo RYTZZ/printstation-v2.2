@@ -148,6 +148,55 @@ const toPdf = async (file, ext, w, h) => {
   return out
 }
 
+const ID_PRESETS = { '1x1': [25.4, 25.4], '2x2': [50.8, 50.8], passport: [35, 45] }
+const PAPER_MM = { A4: [210, 297], A5: [148, 210], A6: [105, 148], Letter: [215.9, 279.4], Legal: [215.9, 355.6], '4R': [101.6, 152.4], '5R': [127, 177.8] }
+
+app.post('/api/id-photo', needLicense, pin, upload.single('file'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Choose a photo first.' })
+  const name = utf(req.file.originalname), ext = path.extname(name).toLowerCase()
+  if (!['.jpg', '.jpeg', '.png'].includes(ext) || !sniff(req.file.path, ext)) {
+    fs.rmSync(req.file.path, { force: true })
+    return res.status(400).json({ error: 'Upload a valid JPG or PNG photo.' })
+  }
+  const preset = String(req.body.preset || '2x2')
+  const dims = ID_PRESETS[preset] || [Math.min(150, Math.max(15, Number(req.body.wMm) || 50.8)), Math.min(150, Math.max(15, Number(req.body.hMm) || 50.8))]
+  const paper = PAPER_MM[req.body.paper] ? req.body.paper : 'A4'
+  const countReq = Math.min(100, Math.max(1, parseInt(req.body.count, 10) || 4))
+  try {
+    const mm2pt = v => v * 72 / 25.4
+    const [pw, ph] = PAPER_MM[paper].map(mm2pt), [iw, ih] = dims.map(mm2pt)
+    const margin = mm2pt(6), gap = mm2pt(3)
+    const cols = Math.max(1, Math.floor((pw - 2 * margin + gap) / (iw + gap)))
+    const rows = Math.max(1, Math.floor((ph - 2 * margin + gap) / (ih + gap)))
+    const perSheet = cols * rows
+    const doc = await PDFDocument.create(), bytes = fs.readFileSync(req.file.path)
+    const img = ext === '.png' ? await doc.embedPng(bytes) : await doc.embedJpg(bytes)
+    let left = countReq
+    while (left > 0) {
+      const n = Math.min(left, perSheet), page = doc.addPage([pw, ph])
+      const usedCols = Math.min(n, cols), usedRows = Math.ceil(n / cols)
+      const startX = (pw - (usedCols * iw + (usedCols - 1) * gap)) / 2
+      const startY = (ph + (usedRows * ih + (usedRows - 1) * gap)) / 2 - ih
+      for (let i = 0; i < n; i++) {
+        const c = i % cols, r = Math.floor(i / cols)
+        page.drawImage(img, { x: startX + c * (iw + gap), y: startY - r * (ih + gap), width: iw, height: ih })
+      }
+      left -= n
+    }
+    const outName = crypto.randomUUID() + '.pdf'
+    fs.writeFileSync(where(outName), await doc.save())
+    fs.rmSync(req.file.path, { force: true })
+    const sheets = doc.getPageCount()
+    const job = { id: crypto.randomUUID(), name: `ID-${preset}-${countReq}x-${name}`, file: outName, pages: sheets, status: 'draft', sessionId: sid(req), idPhoto: { preset, count: countReq, perSheet, sheets }, date: new Date().toISOString() }
+    db.jobs.push(job)
+    save()
+    res.json({ id: job.id, pages: sheets, perSheet, count: countReq })
+  } catch {
+    fs.rmSync(req.file.path, { force: true })
+    res.status(400).json({ error: 'Could not generate ID photo sheet.' })
+  }
+})
+
 app.post('/api/upload', needLicense, pin, upload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'Choose a file first.' })
   const name = utf(req.file.originalname), ext = path.extname(name).toLowerCase()
@@ -286,6 +335,62 @@ app.post('/api/jobs/:id', needLicense, pin, async (req, res) => {
   res.json({ price: job.price, receipt: job.receipt, id: job.id })
 })
 
+app.post('/api/batch', needLicense, pin, async (req, res) => {
+  const items = Array.isArray(req.body?.items) ? req.body.items : []
+  if (!items.length || items.length > 20) return res.status(400).json({ error: 'Select between 1 and 20 files.' })
+  const mine = sid(req), batchId = crypto.randomUUID()
+  const receipt = 'PS-' + new Date().getFullYear() + '-' + String(db.jobs.filter(j => j.status !== 'draft' && j.status !== 'processing').length + 1).padStart(6, '0')
+  const prepared = []
+  for (const b of items) {
+    const job = db.jobs.find(j => j.id === b.id && j.status === 'draft')
+    const profile = profiles()[b.profile]
+    const range = String(b.range || '').replace(/\s/g, ''), copies = Number(b.copies)
+    const selected = job && count(range, job.pages)
+    if (!selected || !profile || !Number.isInteger(copies) || copies < 1 || copies > 50 || !PAPERS.includes(b.paper)) {
+      return res.status(400).json({ error: 'Check pages, copies, and paper size for all files.' })
+    }
+    const extras = services().filter(s => [].concat(b.extras).includes(s.name))
+    const color = b.color === true
+    const nup = [2, 4, 6, 9].includes(Number(b.nup)) ? Number(b.nup) : 1
+    let sheets = selected, finalRange = range
+    if (nup > 1) {
+      const r = await imposeNup(job.file, range, job.pages, nup).catch(() => null)
+      if (!r) return res.status(400).json({ error: 'Could not arrange pages on shared sheets.' })
+      fs.rmSync(where(job.file), { force: true })
+      job.file = r.name; job.srcPages = job.pages; job.pages = sheets = r.sheets; finalRange = ''
+    }
+    const sp = profile.sizePrices?.[b.paper]
+    const unitPrice = sp ? (color ? Number(sp.color) : Number(sp.bw)) : (color ? profile.color : profile.bw)
+    const price = sheets * copies * unitPrice + extras.reduce((t, s) => t + s.price, 0)
+    prepared.push({ job, data: { range: finalRange, copies, color, nup, paper: b.paper, type: profile.name, device: profile.device, extras: extras.map(s => s.name), price, status: 'pending', receipt, batchId, sessionId: mine, paid: false } })
+  }
+  let total = 0
+  for (const { job, data } of prepared) {
+    Object.assign(job, data)
+    total += data.price
+    if (db.settings.auto) run(job)
+  }
+  save()
+  res.json({ batchId, receipt, total, items: prepared.map(({ job }) => ({ id: job.id, name: job.name, pages: job.pages, copies: job.copies, price: job.price })) })
+})
+
+app.get('/api/batch/:id', (req, res) => {
+  const mine = sid(req)
+  const jobs = db.jobs.filter(j => j.batchId === req.params.id && j.status !== 'draft')
+  if (!jobs.length || (jobs[0].sessionId && mine !== jobs[0].sessionId)) return res.sendStatus(404)
+  const total = jobs.reduce((t, j) => t + j.price, 0)
+  const sts = jobs.map(j => j.status)
+  const status = sts.includes('printing') ? 'printing' : sts.includes('pending') ? 'pending' : sts.every(s => s === 'done') ? 'done' : sts.includes('failed') ? 'failed' : 'rejected'
+  res.json({ batchId: req.params.id, receipt: jobs[0].receipt, total, status, items: jobs.map(j => ({ id: j.id, name: j.name, status: j.status, price: j.price })) })
+})
+
+app.get('/api/jobs/:id/preview', (req, res) => {
+  const s = sid(req) || (/^[a-f0-9]{32}$/.test(String(req.query.s || '')) ? req.query.s : '')
+  const job = db.jobs.find(j => j.id === req.params.id)
+  if (!job || (job.sessionId && s !== job.sessionId) || !job.file || !fs.existsSync(where(job.file))) return res.sendStatus(404)
+  res.type('application/pdf').sendFile(where(job.file))
+})
+
 app.get('/api/jobs/:id', (req, res) => {
   const job = db.jobs.find(j => j.id === req.params.id)
   if (!job || (job.sessionId && sid(req) !== job.sessionId)) return res.sendStatus(404)
@@ -413,6 +518,13 @@ admin.post('/license', (req, res) => {
   res.json(license.status(db.license))
 })
 
+admin.post('/license/deactivate', (req, res) => {
+  db.license.key = ''
+  db.license.history = [{ id: crypto.randomUUID(), plan: 'deactivated', activatedAt: new Date().toISOString(), expiresAt: null }, ...(db.license.history || [])].slice(0, 50)
+  save()
+  res.json(license.status(db.license))
+})
+
 admin.post('/license/dismiss', (req, res) => {
   const id = String(req.body?.id || '').slice(0, 80)
   if (id) {
@@ -479,6 +591,48 @@ admin.get('/file/:id', (req, res) => {
   item ? res.download(where(item.file), item.name) : res.sendStatus(404)
 })
 
+admin.get('/analytics/summary', (req, res) => {
+  const day = d => new Date(d).toLocaleDateString('en-CA')
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(req.query.from || '') ? req.query.from : ''
+  const to = /^\d{4}-\d{2}-\d{2}$/.test(req.query.to || '') ? req.query.to : ''
+  const jobs = db.jobs.filter(j => !['draft', 'processing'].includes(j.status) && (!from || day(j.date) >= from) && (!to || day(j.date) <= to))
+  const txMap = new Map()
+  for (const j of jobs) {
+    const key = j.batchId || j.id
+    if (!txMap.has(key)) txMap.set(key, { id: key, items: [], price: 0, paid: true, status: j.status, isBatch: !!j.batchId })
+    const tx = txMap.get(key)
+    tx.items.push(j)
+    tx.price += Number(j.price || 0)
+    if (!j.paid) tx.paid = false
+  }
+  const txs = [...txMap.values()]
+  const paidTxs = txs.filter(t => t.paid)
+  const paidRevenue = paidTxs.reduce((s, t) => s + t.price, 0)
+  const completedRevenue = jobs.filter(j => j.status === 'done').reduce((s, j) => s + Number(j.price || 0), 0)
+  const totalSheets = jobs.filter(j => j.status === 'done').reduce((s, j) => s + Number(j.pages || 0) * Number(j.copies || 1), 0)
+  const paperSizes = {}
+  for (const j of jobs) paperSizes[j.paper || 'A4'] = (paperSizes[j.paper || 'A4'] || 0) + 1
+  const categories = { regular: 0, idPhoto: 0, passport: 0, batch: 0 }
+  for (const t of txs) {
+    if (t.isBatch) categories.batch++
+    else if (t.items[0]?.idPhoto?.preset === 'passport') categories.passport++
+    else if (t.items[0]?.idPhoto) categories.idPhoto++
+    else categories.regular++
+  }
+  res.json({
+    totalTransactions: txs.length,
+    paidTransactions: paidTxs.length,
+    paidRevenue,
+    completedRevenue,
+    avgTransactionValue: txs.length ? Math.round(completedRevenue / txs.length) : 0,
+    completedOrders: txs.filter(t => t.items.every(i => i.status === 'done')).length,
+    pendingOrders: txs.filter(t => t.items.some(i => ['pending', 'printing'].includes(i.status))).length,
+    totalSheets,
+    paperSizes,
+    categories
+  })
+})
+
 admin.get('/report', async (req, res) => {
   const day = d => new Date(d).toLocaleDateString('en-CA')
   const safe = v => /^[=+\-@]/.test(v) ? "'" + v : String(v ?? '')
@@ -490,11 +644,44 @@ admin.get('/report', async (req, res) => {
   res.attachment('sales.xlsx').send(await writeXlsx(data).toBuffer())
 })
 
-admin.get('/backup', (req, res) => { const { passwordHash, setupDone, ...s } = db.settings; res.attachment('backup.json').send(JSON.stringify({ ...db, settings: s, license: undefined })) })
+admin.get('/diagnostics', async (req, res) => {
+  const pkg = require('./package.json')
+  res.json({
+    version: pkg.version,
+    node: process.version,
+    platform: `${os.platform()} ${os.release()} (${os.arch()})`,
+    uptimeSeconds: Math.round(process.uptime()),
+    printers: await getPrinters(),
+    tunnel: process.env.PUBLIC_URL ? 'Online' : note,
+    license: license.status(db.license).state
+  })
+})
+
+admin.get('/logs', (req, res) => {
+  if (!fs.existsSync(LOG)) return res.attachment('printstation.log').send('')
+  const text = fs.readFileSync(LOG, 'utf8').replace(/(password|x-password|x-pin|key)[=:]\s*\S+/gi, '$1=[REDACTED]')
+  res.attachment('printstation.log').send(text)
+})
+
+const backupSha = payload => crypto.createHash('sha256').update(JSON.stringify({ settings: payload.settings, jobs: payload.jobs, inbox: payload.inbox, shared: payload.shared })).digest('hex')
+const makeBackup = () => {
+  const { passwordHash, setupDone, ...s } = db.settings
+  const payload = { version: 2, settings: s, jobs: db.jobs, inbox: db.inbox, shared: db.shared }
+  return { ...payload, checksum: backupSha(payload) }
+}
+
+admin.get('/backup', (req, res) => res.attachment('backup.json').send(JSON.stringify(makeBackup())))
 
 admin.post('/restore', (req, res) => {
-  const { settings, jobs, inbox, shared } = req.body
+  const { settings, jobs, inbox, shared, checksum } = req.body
   if (!settings || typeof settings.profiles !== 'string' || typeof settings.services !== 'string' || ![jobs, inbox, shared].every(Array.isArray)) return res.sendStatus(400)
+  if (checksum && checksum !== backupSha({ settings, jobs, inbox, shared })) return res.status(400).json({ error: 'Backup checksum mismatch.' })
+  try {
+    const dir = path.join(DATA_DIR, 'backups'), tmp = path.join(dir, 'pre-restore-' + Date.now() + '.json.tmp'), dest = tmp.slice(0, -4)
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(tmp, JSON.stringify(makeBackup()))
+    fs.renameSync(tmp, dest)
+  } catch {}
   const { password, passwordHash, setupDone, ...safeSettings } = settings
   Object.assign(db, { settings: { ...db.settings, ...safeSettings }, jobs, inbox, shared })
   save()
@@ -554,8 +741,8 @@ const backupNow = () => {
     const dir = path.join(DATA_DIR, 'backups'), file = path.join(dir, 'db-' + new Date().toLocaleDateString('en-CA') + '.json')
     fs.mkdirSync(dir, { recursive: true })
     if (!fs.existsSync(file)) {
-      const { passwordHash, setupDone, ...s } = db.settings
-      fs.writeFileSync(file, JSON.stringify({ ...db, settings: s, license: undefined }))
+      fs.writeFileSync(file + '.tmp', JSON.stringify(makeBackup()))
+      fs.renameSync(file + '.tmp', file)
     }
     for (const f of fs.readdirSync(dir).filter(f => /^db-.*[.]json$/.test(f)).sort().slice(0, -14)) fs.rmSync(path.join(dir, f), { force: true })
   } catch (e) { console.error('Automatic backup failed: ' + e.message) }

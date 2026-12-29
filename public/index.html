@@ -14,8 +14,8 @@
         <img src="logo.png" alt="QR Print" width="48" height="48" style="display:block;border-radius:14px;">
       </div>
       <div style="text-align:left;">
-        <div style="font-size:1.25rem;font-weight:700;color:#fff;line-height:1.15;">QR Print</div>
-        <div class="cust-hero-sub" style="margin:2px 0 0;font-size:0.7rem;">SELF-SERVICE PRINTING</div>
+        <div style="font-size:1.15rem;font-weight:700;color:#fff;letter-spacing:0.04em;line-height:1.15;">PRINTSTATION</div>
+        <div class="cust-hero-sub" style="margin:2px 0 0;font-size:0.65rem;letter-spacing:0.12em;">SMARTER PRINTING. SIMPLER OPERATIONS.</div>
       </div>
     </div>
     <h1>Scan. Upload. Print.</h1>
@@ -38,9 +38,10 @@
     </div>
 
     <div class="dropzone" id="dropzone">
-      <input type="file" id="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" aria-label="Upload a PDF, Word file or photo">
-      <span class="dropzone-title">Tap to choose a file or drag &amp; drop here</span>
-      <span class="dropzone-hint">Supports PDF, DOC, DOCX, JPG, PNG (max 25 MB)</span>
+      <input type="file" id="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" multiple aria-label="Upload PDF, Word files or photos">
+      <svg class="ps-upload-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+      <span class="dropzone-title">Tap to choose files or drag &amp; drop here</span>
+      <span class="dropzone-hint">PDF · DOC · DOCX · JPG · PNG · Max 25 MB per file</span>
     </div>
 
     <div class="grid-2">
@@ -55,6 +56,15 @@
     <div id="custom" class="grid-2" hidden>
       <label>Width (mm)<input id="w" type="number" value="100"></label>
       <label>Height (mm)<input id="h" type="number" value="150"></label>
+    </div>
+
+    <div id="batchQueueCard" class="file-info-card" hidden>
+      <div class="file-info-top">
+        <div class="file-info-name">Batch Queue (<span id="batchCount">0</span> files)</div>
+        <strong id="batchTotal">₱0</strong>
+      </div>
+      <div id="batchList" style="margin:10px 0;"></div>
+      <button id="sendBatchBtn" type="button">Submit Batch to Print</button>
     </div>
 
     <div id="fileInfoCard" class="file-info-card" hidden>
@@ -96,6 +106,19 @@
       <div class="grid-2" style="margin-bottom:10px;">
         <label class="checkbox-label"><input id="scan" type="checkbox"> Scan filter (B&amp;W)</label>
         <label class="checkbox-label"><input id="showGuides" type="checkbox" checked> Grid &amp; center guides</label>
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <label>ID Photo Preset
+          <select id="idPreset">
+            <option value="">Full Photo (Normal)</option>
+            <option value="1x1">1×1 inch (25.4 × 25.4 mm)</option>
+            <option value="2x2">2×2 inch (50.8 × 50.8 mm)</option>
+            <option value="passport">Passport (35 × 45 mm)</option>
+          </select>
+        </label>
+        <label id="idCopiesWrap" hidden>ID Copies
+          <input id="idCopies" type="number" min="1" max="100" value="6">
+        </label>
       </div>
       <button id="use" type="button">Use this layout</button>
     </div>
@@ -235,7 +258,7 @@
 <script src="common.js"></script>
 <script>
 const SIZES = { A4: [210, 297], A5: [148, 210], A6: [105, 148], Letter: [216, 279], Legal: [216, 356], '4R': [102, 152], '5R': [127, 178], Custom: null }
-let info, job, photo, x = 0, y = 0, last, pollTimer
+let info, job, photo, x = 0, y = 0, last, pollTimer, batchQueue = []
 $('paper').append(...Object.keys(SIZES).map(k => new Option(k)))
 const size = () => SIZES[$('paper').value] || [+$('w').value || 100, +$('h').value || 150]
 let sessionId = store('ps_session')
@@ -364,6 +387,10 @@ const ready = d => {
   job = d
   $('count').textContent = `${d.pages} page(s) ready`
   $('filePagesDisplay').textContent = `${d.pages} page(s)`
+  if ($('pdfPreview').hidden && d.id) {
+    $('pdfPreview').src = `/api/jobs/${d.id}/preview?s=${encodeURIComponent(sessionId)}#view=FitH`
+    $('pdfPreview').hidden = false
+  }
   setFileStatus('Ready for Printing', 'status-done')
   setStep(2)
   $('options').hidden = false
@@ -410,9 +437,58 @@ const draw = (exporting = false) => {
     g.restore()
   }
 }
+const renderBatch = () => {
+  if (batchQueue.length < 2) { $('batchQueueCard').hidden = true; return }
+  $('batchQueueCard').hidden = false
+  $('batchCount').textContent = batchQueue.length
+  const p = info.profiles[$('profile').value], nup = +$('nup').value || 1, copies = +$('copies').value || 1
+  const sp = p.sizePrices?.[$('paper').value], unit = sp ? ($('color').value ? Number(sp.color) : Number(sp.bw)) : ($('color').value ? p.color : p.bw)
+  let total = 0
+  $('batchList').replaceChildren(...batchQueue.map((b, idx) => {
+    const est = Math.ceil(b.pages / nup) * copies * unit
+    total += est
+    const row = el('div', { className: 'line', style: 'display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:0.85rem;' })
+    row.append(el('span', { textContent: `${b.name} (${b.pages}p) · ₱${est}` }), el('button', { type: 'button', className: 'btn-danger btn-sm', textContent: 'Remove', onclick: () => { batchQueue.splice(idx, 1); renderBatch() } }))
+    return row
+  }))
+  $('batchTotal').textContent = 'Total: ₱' + total
+}
+
+$('sendBatchBtn').onclick = () => busy($('sendBatchBtn'), async () => {
+  try {
+    const items = batchQueue.map(b => ({ id: b.id, range: '', copies: +$('copies').value || 1, color: !!$('color').value, paper: $('paper').value, profile: +$('profile').value, extras: extras(), nup: +$('nup').value || 1 }))
+    const d = await api('/api/batch', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items }) })
+    batchQueue = []; renderBatch(); $('options').hidden = true; $('fileInfoCard').hidden = true
+    $('receiptCard').hidden = false; $('receiptNo').textContent = d.receipt; $('receiptTotal').textContent = '₱' + d.total; $('receiptPos').textContent = 'Batch Queued'
+    setStep(3); loadOrders()
+    clearInterval(pollTimer)
+    pollTimer = setInterval(async () => {
+      try {
+        const b = await api('/api/batch/' + d.batchId)
+        $('receiptStatus').textContent = b.status; $('receiptStatus').className = 'status-pill status-' + b.status
+        if (b.status === 'done') { say(''); $('receiptCard').hidden = true; $('stepper').hidden = true; $('uploadSection').hidden = true; $('successScreen').hidden = false }
+        if (['done', 'failed', 'rejected'].includes(b.status)) { clearInterval(pollTimer); loadOrders() }
+      } catch {}
+    }, 2000)
+  } catch (e) { say(e) }
+})
+
 const pick = async (input, scan) => {
-  const file = input.files[0]
-  if (!file) return
+  const files = [...input.files]
+  if (!files.length) return
+  if (files.length > 1) {
+    batchQueue = []
+    for (const f of files) {
+      if (!/\.(pdf|docx?|jpe?g|png)$/i.test(f.name)) continue
+      try {
+        const d = await send('/api/upload', f, f.name)
+        batchQueue.push({ id: d.id, name: f.name, pages: d.pages })
+      } catch {}
+    }
+    if (batchQueue.length) { $('options').hidden = false; renderBatch(); say('') }
+    return
+  }
+  const file = files[0]
   if (!/\.(pdf|docx?|jpe?g|png)$/i.test(file.name)) {
     say('Unsupported file format. Please choose PDF, DOC, DOCX, JPG, or PNG.')
     return
@@ -485,9 +561,27 @@ $('canvas').onpointermove = e => {
   $('options').hidden = true
   draw()
 }
+$('idPreset').onchange = () => { $('idCopiesWrap').hidden = !$('idPreset').value }
 $('use').onclick = () => busy($('use'), () => new Promise(done => {
   draw(true)
-  $('canvas').toBlob(async b => { draw(false); try { ready(await send('/api/upload', b, 'photo.jpg')) } catch (e) { say(e) } done() }, 'image/jpeg', 0.92)
+  $('canvas').toBlob(async b => {
+    draw(false)
+    try {
+      const preset = $('idPreset').value
+      if (preset) {
+        const body = new FormData()
+        body.append('preset', preset)
+        body.append('paper', $('paper').value)
+        body.append('count', $('idCopies').value || '6')
+        body.append('file', b, 'id-photo.jpg')
+        say('Generating ID sheet…')
+        ready(await api('/api/id-photo', { method: 'POST', body }))
+      } else {
+        ready(await send('/api/upload', b, 'photo.jpg'))
+      }
+    } catch (e) { say(e) }
+    done()
+  }, 'image/jpeg', 0.92)
 }))
 const extras = () => [...$('extras').querySelectorAll('input:checked')].map(i => i.value)
 const price = () => {
